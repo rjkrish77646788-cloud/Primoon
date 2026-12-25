@@ -1,0 +1,3168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>PRIMOON: SAVE KRISH ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      touch-action: none;
+    }
+
+    #game-canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    #game-canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* World-space Nameplates Layer */
+    #nameplates-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .nameplate {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fff;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      will-change: transform, opacity;
+      transition: opacity 0.15s ease;
+    }
+
+    .nameplate.priya { background: linear-gradient(180deg, #ff5fa2 0%, #c81d77 100%); }
+    .nameplate.subit { background: linear-gradient(180deg, #0ea5e9 0%, #0f172a 100%); }
+    .nameplate.ishita { background: linear-gradient(180deg, #c084fc 0%, #6b21a8 100%); }
+    .nameplate.panda { background: linear-gradient(180deg, #f8fafc 0%, #1f2937 100%); border-color: #f472b6; }
+    .nameplate.harihar { background: linear-gradient(180deg, #22c55e 0%, #7e22ce 100%); border-color: #ef4444; }
+    .nameplate.adesh { background: linear-gradient(180deg, #fbbf24 0%, #ea580c 100%); border-color: #fef08a; }
+    .nameplate.boss {
+      background: linear-gradient(180deg, #ef4444 0%, #7f1d1d 100%);
+      font-size: 12px;
+      padding: 3px 12px;
+      border-color: #fde047;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.75);
+    }
+    .nameplate.krish {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      border-color: #93c5fd;
+    }
+    .nameplate.makeup {
+      background: linear-gradient(180deg, rgba(244, 114, 182, 0.95) 0%, rgba(131, 24, 67, 0.95) 100%);
+      border-color: #fde047;
+      font-size: 9.5px;
+      padding: 2px 8px;
+      box-shadow: 0 0 10px rgba(244, 114, 182, 0.65);
+    }
+
+    .stunned-badge {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #422006;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+      border: 1.5px solid #fff;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.9);
+      white-space: nowrap;
+      will-change: transform, opacity;
+      animation: pulseBadge 0.45s infinite alternate;
+    }
+
+    @keyframes pulseBadge {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.22); }
+    }
+
+    /* HUD Layer */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 10px) 0 calc(var(--safe-left) + 10px);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+
+    .primoon-logo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fff1f7 0%, #ffc2dd 48%, #f472b6 100%);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 0 #be185d, 0 6px 14px rgba(0, 0, 0, 0.3), inset 0 2px 3px rgba(255, 255, 255, 0.9);
+      color: #831843;
+      font-weight: 800;
+      font-size: clamp(11px, 3vw, 14px);
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .hearts-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    .heart-icon {
+      width: 18px;
+      height: 18px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+    }
+    .heart-icon.lost {
+      opacity: 0.22;
+      transform: scale(0.8);
+      filter: grayscale(1);
+    }
+
+    .hud-center {
+      flex: 1 1 auto;
+      display: flex;
+      justify-content: center;
+      min-width: 0;
+      padding-top: 2px;
+    }
+
+    .level-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      color: #f8fafc;
+      font-size: clamp(10px, 2.7vw, 13px);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+      pointer-events: auto;
+    }
+
+    .right-top-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .counter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(253, 224, 71, 0.75);
+      color: #fef08a;
+      font-size: clamp(12px, 3vw, 14px);
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+    }
+
+    .makeup-hud-pill {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      padding: 5px 10px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(244, 114, 182, 0.85);
+      color: #fbcfe8;
+      font-size: clamp(10px, 2.6vw, 12px);
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .makeup-hud-title {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: #fdf2f8;
+      letter-spacing: 0.03em;
+    }
+
+    .makeup-hud-breakdown {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 9.5px;
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    .moon-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff9c4 0%, #facc15 60%, #f472b6 100%);
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+      flex-shrink: 0;
+    }
+
+    .pause-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 48%, #15803d 100%);
+      box-shadow: 0 4px 0 #14532d, 0 6px 12px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.75);
+      color: #fff;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .pause-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #14532d, 0 3px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Boss Health Bar */
+    #boss-hud {
+      display: none;
+      width: min(320px, 88vw);
+      margin: 0 auto;
+      padding: 5px 10px 7px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid #fde047;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    #boss-hud.active { display: block; }
+    .boss-hud-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde047;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+    .boss-bar-track {
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .boss-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #dc2626 0%, #f97316 55%, #facc15 100%);
+      transition: width 0.18s ease-out;
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.8);
+    }
+
+    /* Priya HP Bar (Shown during Boss Fight) */
+    #priya-hp-hud {
+      display: none;
+      width: min(140px, 38vw);
+      padding: 3px 8px 4px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(244, 114, 182, 0.85);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    #priya-hp-hud.active { display: block; }
+    .priya-hp-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 800;
+      color: #fbcfe8;
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .priya-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+    .priya-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ec4899 0%, #f472b6 60%, #fde047 100%);
+      transition: width 0.16s ease-out;
+      box-shadow: 0 0 8px rgba(236, 72, 153, 0.8);
+    }
+
+    /* Floating Toast */
+    #toast-banner {
+      position: fixed;
+      top: calc(var(--safe-top) + 114px);
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      z-index: 25;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #fde047;
+      color: #fef08a;
+      font-weight: 800;
+      font-size: clamp(12px, 3.2vw, 15px);
+      letter-spacing: 0.05em;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Bottom Touch Controls */
+    #controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 0 calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 14px);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .control-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .game-btn {
+      pointer-events: auto;
+      position: relative;
+      border: 2.5px solid #ffffff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      touch-action: none;
+      overflow: hidden;
+      transition: transform 0.07s ease, box-shadow 0.07s ease, filter 0.15s ease;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .game-btn::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 14%;
+      right: 14%;
+      height: 36%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.08) 100%);
+      pointer-events: none;
+    }
+
+    .game-btn.pressed,
+    .game-btn:active {
+      transform: translateY(4px) scale(0.96);
+    }
+
+    .btn-move {
+      width: clamp(60px, 15.5vw, 74px);
+      height: clamp(60px, 15.5vw, 74px);
+      font-size: clamp(22px, 6vw, 28px);
+      background: linear-gradient(180deg, #93c5fd 0%, #3b82f6 42%, #1d4ed8 100%);
+      border: 3px solid #f0f9ff;
+      box-shadow: 0 7px 0 #1e3a8a, 0 12px 22px rgba(0, 0, 0, 0.48), inset 0 3px 6px rgba(255, 255, 255, 0.8), inset 0 -4px 6px rgba(0, 0, 0, 0.25);
+    }
+    .btn-move.pressed,
+    .btn-move:active {
+      box-shadow: 0 2px 0 #1e3a8a, 0 5px 10px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-magic {
+      width: clamp(60px, 15.5vw, 74px);
+      height: clamp(60px, 15.5vw, 74px);
+      font-size: clamp(11px, 2.9vw, 13px);
+      background: linear-gradient(180deg, #f5d0fe 0%, #c026d3 45%, #7e22ce 100%);
+      border: 3px solid #fdf4ff;
+      box-shadow: 0 7px 0 #581c87, 0 12px 22px rgba(0, 0, 0, 0.48), inset 0 3px 6px rgba(255, 255, 255, 0.8), inset 0 -4px 6px rgba(0, 0, 0, 0.28);
+      opacity: 0.65;
+    }
+    .btn-magic.unlocked {
+      opacity: 1;
+      animation: magicPulse 1.15s infinite ease-in-out;
+    }
+    .btn-magic.pressed,
+    .btn-magic:active {
+      box-shadow: 0 2px 0 #581c87, 0 5px 10px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    @keyframes magicPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(217, 70, 239, 0.8)); }
+      50% { filter: drop-shadow(0 0 18px rgba(240, 171, 252, 1)); }
+    }
+
+    .btn-jump {
+      width: clamp(68px, 17.5vw, 84px);
+      height: clamp(68px, 17.5vw, 84px);
+      font-size: clamp(13px, 3.3vw, 16px);
+      color: #451a03;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+      background: linear-gradient(180deg, #fef9c3 0%, #facc15 40%, #d97706 100%);
+      border: 3px solid #fffbeb;
+      box-shadow: 0 7px 0 #92400e, 0 12px 24px rgba(0, 0, 0, 0.48), inset 0 3px 6px rgba(255, 255, 255, 0.92), inset 0 -4px 6px rgba(146, 64, 14, 0.32);
+    }
+    .btn-jump.pressed,
+    .btn-jump:active {
+      box-shadow: 0 2px 0 #92400e, 0 5px 10px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Fullscreen Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.74) 100%);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      transition: opacity 0.25s ease;
+    }
+    .overlay.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    .modal-card {
+      position: relative;
+      z-index: 9995;
+      pointer-events: auto;
+      width: min(420px, 94vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px 20px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(15, 23, 42, 0.88) 100%);
+      border: 2.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+      text-align: center;
+      color: #fff;
+    }
+
+    .title-main {
+      font-size: clamp(28px, 8vw, 42px);
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.05;
+      background: linear-gradient(180deg, #fff9c4 0%, #fbcfe8 48%, #f472b6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+    }
+
+    .title-sub {
+      font-size: clamp(14px, 3.8vw, 18px);
+      font-weight: 700;
+      color: #fef08a;
+      margin: 6px 0 18px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .start-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Level Select Grid */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .level-card-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 12px 8px;
+      border-radius: 18px;
+      border: 2px solid #fff;
+      font-family: 'Fredoka', sans-serif;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 55%, #1d4ed8 100%);
+      box-shadow: 0 5px 0 #1e3a8a, 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.6);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .level-card-btn:active:not(.locked) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #1e3a8a;
+    }
+    .level-card-btn.cleared {
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 55%, #15803d 100%);
+      box-shadow: 0 5px 0 #14532d, 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.6);
+    }
+    .level-card-btn.locked {
+      background: linear-gradient(180deg, #475569 0%, #334155 55%, #1e293b 100%);
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 0 #0f172a;
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+    .level-card-num {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .level-card-name {
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .cta-btn {
+      position: relative;
+      z-index: 9999;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 34px;
+      border-radius: 999px;
+      border: 2.5px solid #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(16px, 4.5vw, 20px);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #fff;
+      cursor: pointer;
+      touch-action: manipulation;
+      background: linear-gradient(180deg, #ff7eb3 0%, #ec4899 52%, #be185d 100%);
+      box-shadow: 0 6px 0 #831843, 0 10px 24px rgba(236, 72, 153, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.75);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .cta-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #831843, 0 4px 12px rgba(236, 72, 153, 0.45);
+    }
+
+    .cta-btn.secondary {
+      background: linear-gradient(180deg, #7dd3fc 0%, #2563eb 52%, #1d4ed8 100%);
+      box-shadow: 0 5px 0 #1e3a8a, 0 8px 18px rgba(37, 99, 235, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.7);
+      font-size: 15px;
+      padding: 10px 22px;
+    }
+
+    .cta-btn.developer-btn {
+      background: linear-gradient(180deg, #e9d5ff 0%, #9333ea 52%, #581c87 100%);
+      box-shadow: 0 5px 0 #3b0764, 0 8px 18px rgba(147, 51, 234, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      padding: 9px 24px;
+    }
+
+    .cta-btn.green {
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 52%, #15803d 100%);
+      box-shadow: 0 5px 0 #14532d, 0 8px 18px rgba(34, 197, 94, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.7);
+      font-size: 15px;
+      padding: 10px 22px;
+    }
+
+    .modal-btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .dev-info-box {
+      margin: 14px 0 18px;
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1.5px solid rgba(253, 224, 71, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dev-line {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .dev-handle {
+      color: #f472b6;
+      font-weight: 800;
+    }
+    .dev-thanks {
+      color: #fde047;
+      font-size: 14px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .victory-title {
+      font-size: clamp(26px, 7.5vw, 38px);
+      font-weight: 800;
+      margin: 0;
+      color: #fde047;
+      text-shadow: 0 4px 12px rgba(250, 204, 21, 0.65);
+    }
+    .victory-sub {
+      font-size: clamp(18px, 5vw, 24px);
+      font-weight: 800;
+      margin: 8px 0 18px;
+      color: #fbcfe8;
+      text-shadow: 0 3px 10px rgba(236, 72, 153, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Canvas -->
+  <div id="game-canvas-container"></div>
+
+  <!-- Projected 3D Nameplates -->
+  <div id="nameplates-layer"></div>
+
+  <!-- Top HUD -->
+  <div id="hud">
+    <div class="hud-row">
+      <div class="hud-left">
+        <div class="primoon-logo-pill">
+          <span class="moon-dot"></span>
+          <span>PRIMOON</span>
+        </div>
+        <div class="hearts-pill" id="hearts-container" aria-label="Lives">
+          <svg class="heart-icon" viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <svg class="heart-icon" viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <svg class="heart-icon" viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <div id="priya-hp-hud">
+          <div class="priya-hp-label">
+            <span>PRIYA HP</span>
+            <span id="priya-hp-text">100/100</span>
+          </div>
+          <div class="priya-bar-track">
+            <div class="priya-bar-fill" id="priya-hp-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="level-pill" id="level-name">Level 1: Frostbound Forest</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="right-top-group">
+          <div class="counter-pill">
+            <span class="moon-dot"></span>
+            <span id="primoon-counter">0/30</span>
+          </div>
+          <button id="btn-pause" class="pause-btn" aria-label="Pause">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+              <rect x="2" y="1.5" width="3.5" height="11" rx="1"/>
+              <rect x="8.5" y="1.5" width="3.5" height="11" rx="1"/>
+            </svg>
+          </button>
+        </div>
+        <div class="makeup-hud-pill" id="makeup-hud">
+          <div class="makeup-hud-title">
+            <span>✨ Makeup Item:</span>
+            <span id="makeup-total">0</span>
+          </div>
+          <div class="makeup-hud-breakdown">
+            <span title="Lipstick">💄<b id="cnt-lipstick">0</b></span>
+            <span title="Kajal">K<b id="cnt-kajal">0</b></span>
+            <span title="Vaseline">V<b id="cnt-vaseline">0</b></span>
+            <span title="Moisturizer">🧴<b id="cnt-moisturizer">0</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boss Health Bar -->
+    <div id="boss-hud">
+      <div class="boss-hud-label">
+        <span id="boss-hp-name">SUBIT</span>
+        <span id="boss-hp-text">100%</span>
+      </div>
+      <div class="boss-bar-track">
+        <div class="boss-bar-fill" id="boss-hp-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner"></div>
+
+  <!-- Bottom Controls -->
+  <div id="controls">
+    <div class="control-cluster">
+      <button id="btn-left" class="game-btn btn-move" aria-label="Move Left">◀</button>
+      <button id="btn-right" class="game-btn btn-move" aria-label="Move Right">▶</button>
+    </div>
+    <div class="control-cluster">
+      <button id="btn-magic" class="game-btn btn-magic" aria-label="Magic Attack">MAGIC</button>
+      <button id="btn-jump" class="game-btn btn-jump" aria-label="Jump">JUMP</button>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="modal-card">
+      <h1 class="title-main">PRIMOON</h1>
+      <div class="title-sub">SAVE KRISH ❤️</div>
+      <div class="start-actions">
+        <button id="btn-play-now" type="button" class="cta-btn">PLAY NOW ▶</button>
+        <button id="btn-developer" type="button" class="cta-btn developer-btn">DEVELOPER</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Select Overlay (1 to 10) -->
+  <div id="level-select-overlay" class="overlay hidden" style="z-index: 9994;">
+    <div class="modal-card">
+      <h2 class="title-main" style="font-size: 26px;">SELECT LEVEL</h2>
+      <div class="level-grid" id="level-grid"></div>
+      <button id="btn-back-title" type="button" class="cta-btn secondary">BACK</button>
+    </div>
+  </div>
+
+  <!-- Level Complete Overlay -->
+  <div id="level-complete-overlay" class="overlay hidden" style="z-index: 9996;">
+    <div class="modal-card">
+      <h2 class="victory-title" style="font-size: 28px;">LEVEL CLEAR! 🎉</h2>
+      <div class="title-sub" id="level-complete-sub" style="margin: 8px 0 18px;">Level 2 Unlocked!</div>
+      <div class="modal-btn-stack">
+        <button id="btn-next-level" type="button" class="cta-btn green">PLAY LEVEL 2 ▶</button>
+        <button id="btn-complete-levels" type="button" class="cta-btn secondary">LEVELS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Developer Modal Overlay -->
+  <div id="developer-overlay" class="overlay hidden" style="z-index: 9998;">
+    <div class="modal-card">
+      <h2 class="title-main" style="font-size: 28px;">DEVELOPER</h2>
+      <div class="dev-info-box">
+        <p class="dev-line">Made by krish rajput</p>
+        <p class="dev-line">Instagram <span class="dev-handle">(@ohgodkrish)</span></p>
+        <p class="dev-thanks">Thanks for playing our game</p>
+      </div>
+      <button id="btn-close-developer" type="button" class="cta-btn secondary">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2 class="title-main" style="font-size: 30px;">PAUSED</h2>
+      <div class="modal-btn-stack">
+        <button id="btn-resume" type="button" class="cta-btn green">RESUME</button>
+        <button id="btn-restart-level" type="button" class="cta-btn secondary">RESTART LEVEL</button>
+        <button id="btn-pause-levels" type="button" class="cta-btn secondary">LEVELS</button>
+        <button id="btn-toggle-sfx" type="button" class="cta-btn secondary">SFX: ON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2 class="title-main" style="font-size: 30px;">OH NO!</h2>
+      <div class="title-sub" style="color:#fca5a5;">Priya ran out of hearts!</div>
+      <div class="modal-btn-stack">
+        <button id="btn-try-again" type="button" class="cta-btn">TRY AGAIN</button>
+        <button id="btn-gameover-levels" type="button" class="cta-btn secondary">LEVELS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Overlay (After Level 10) -->
+  <div id="victory-overlay" class="overlay hidden" style="background: radial-gradient(circle at center, rgba(236,72,153,0.22) 0%, rgba(15,23,42,0.55) 100%);">
+    <div class="modal-card" style="background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(88,28,135,0.72) 100%); border-color:#fde047;">
+      <h2 class="victory-title">CONGRATULATIONS!</h2>
+      <div class="victory-sub">YOU SAVED KRISH ❤️</div>
+      <div class="modal-btn-stack">
+        <button id="btn-play-again" type="button" class="cta-btn">PLAY AGAIN</button>
+        <button id="btn-victory-levels" type="button" class="cta-btn secondary">LEVELS</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       Global Error Safeguard
+       ========================================================= */
+    window.onerror = function (msg, url, line, col) {
+      console.warn('Non-fatal game error caught:', msg, line, col);
+      return true;
+    };
+
+    /* =========================================================
+       DOM References
+       ========================================================= */
+    const canvasContainer = document.getElementById('game-canvas-container');
+    const nameplatesLayer = document.getElementById('nameplates-layer');
+    const heartsContainer = document.getElementById('hearts-container');
+    const levelNameEl = document.getElementById('level-name');
+    const primoonCounterEl = document.getElementById('primoon-counter');
+    const makeupTotalEl = document.getElementById('makeup-total');
+    const cntLipstickEl = document.getElementById('cnt-lipstick');
+    const cntKajalEl = document.getElementById('cnt-kajal');
+    const cntVaselineEl = document.getElementById('cnt-vaseline');
+    const cntMoisturizerEl = document.getElementById('cnt-moisturizer');
+    const bossHudEl = document.getElementById('boss-hud');
+    const bossHpNameEl = document.getElementById('boss-hp-name');
+    const bossHpFillEl = document.getElementById('boss-hp-fill');
+    const bossHpTextEl = document.getElementById('boss-hp-text');
+    const priyaHpHudEl = document.getElementById('priya-hp-hud');
+    const priyaHpFillEl = document.getElementById('priya-hp-fill');
+    const priyaHpTextEl = document.getElementById('priya-hp-text');
+    const toastBanner = document.getElementById('toast-banner');
+
+    const titleOverlay = document.getElementById('title-overlay');
+    const levelSelectOverlay = document.getElementById('level-select-overlay');
+    const levelGridEl = document.getElementById('level-grid');
+    const levelCompleteOverlay = document.getElementById('level-complete-overlay');
+    const levelCompleteSubEl = document.getElementById('level-complete-sub');
+    const developerOverlay = document.getElementById('developer-overlay');
+    const pauseOverlay = document.getElementById('pause-overlay');
+    const gameoverOverlay = document.getElementById('gameover-overlay');
+    const victoryOverlay = document.getElementById('victory-overlay');
+
+    const btnPlayNow = document.getElementById('btn-play-now');
+    const btnBackTitle = document.getElementById('btn-back-title');
+    const btnNextLevel = document.getElementById('btn-next-level');
+    const btnCompleteLevels = document.getElementById('btn-complete-levels');
+    const btnDeveloper = document.getElementById('btn-developer');
+    const btnCloseDeveloper = document.getElementById('btn-close-developer');
+    const btnPause = document.getElementById('btn-pause');
+    const btnResume = document.getElementById('btn-resume');
+    const btnRestartLevel = document.getElementById('btn-restart-level');
+    const btnPauseLevels = document.getElementById('btn-pause-levels');
+    const btnToggleSfx = document.getElementById('btn-toggle-sfx');
+    const btnTryAgain = document.getElementById('btn-try-again');
+    const btnGameoverLevels = document.getElementById('btn-gameover-levels');
+    const btnPlayAgain = document.getElementById('btn-play-again');
+    const btnVictoryLevels = document.getElementById('btn-victory-levels');
+
+    const btnLeft = document.getElementById('btn-left');
+    const btnRight = document.getElementById('btn-right');
+    const btnJump = document.getElementById('btn-jump');
+    const btnMagic = document.getElementById('btn-magic');
+
+    /* =========================================================
+       Procedural Web Audio SFX (Safely Wrapped)
+       ========================================================= */
+    let audioCtx = null;
+    let sfxEnabled = true;
+
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    function playTone(freqStart, freqEnd, duration, type, volume, delay) {
+      if (!sfxEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime + (delay || 0);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        gain.gain.setValueAtTime(volume || 0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
+
+    const SFX = {
+      jump: function () { playTone(320, 680, 0.16, 'triangle', 0.15, 0); },
+      collect: function () {
+        playTone(660, 880, 0.12, 'sine', 0.14, 0);
+        playTone(990, 1320, 0.18, 'triangle', 0.14, 0.06);
+      },
+      makeup: function () {
+        playTone(784, 1046, 0.12, 'sine', 0.14, 0);
+        playTone(1174, 1568, 0.2, 'triangle', 0.15, 0.07);
+      },
+      stomp: function () {
+        playTone(220, 90, 0.12, 'square', 0.12, 0);
+        playTone(440, 740, 0.15, 'triangle', 0.13, 0.05);
+      },
+      hurt: function () { playTone(260, 110, 0.24, 'sawtooth', 0.14, 0); },
+      key: function () {
+        [523, 659, 784, 1046].forEach(function (f, i) {
+          playTone(f, f * 1.05, 0.18, 'triangle', 0.14, i * 0.07);
+        });
+      },
+      bossSpawn: function () {
+        playTone(140, 65, 0.45, 'sawtooth', 0.16, 0);
+        playTone(110, 55, 0.5, 'square', 0.12, 0.15);
+      },
+      magic: function () { playTone(880, 320, 0.16, 'sawtooth', 0.11, 0); },
+      bossHit: function () { playTone(300, 120, 0.14, 'square', 0.13, 0); },
+      victory: function () {
+        [523, 659, 784, 1046, 1318].forEach(function (f, i) {
+          playTone(f, f * 1.02, 0.28, 'triangle', 0.15, i * 0.1);
+        });
+      }
+    };
+
+    /* =========================================================
+       Ten Distinct Worlds Definition (Levels 1 to 10)
+       ========================================================= */
+    const WORLDS = [
+      {
+        name: 'Level 1: Frostbound Forest', shortName: 'Frostbound Forest', bossName: 'SUBIT',
+        skyTop: 0x7dd3fc, fogColor: 0xbae6fd, fogNear: 26, fogFar: 95,
+        hemiSky: 0xe0f2fe, hemiGround: 0x3b82f6, sunColor: 0xffffff, sunIntensity: 1.15,
+        groundColor: 0xf8fafc, groundSide: 0x38bdf8, platTop: 0xffffff, platBody: 0x60a5fa,
+        particleColor: 0xffffff, theme: 'forest'
+      },
+      {
+        name: 'Level 2: Blue Ice Valley', shortName: 'Blue Ice Valley', bossName: 'ISHITA',
+        skyTop: 0x38bdf8, fogColor: 0x7dd3fc, fogNear: 24, fogFar: 90,
+        hemiSky: 0xcffafe, hemiGround: 0x0284c7, sunColor: 0xe0f2fe, sunIntensity: 1.2,
+        groundColor: 0xe0f2fe, groundSide: 0x0284c7, platTop: 0xbae6fd, platBody: 0x0369a1,
+        particleColor: 0xe0f2fe, theme: 'valley'
+      },
+      {
+        name: 'Level 3: Frozen Castle', shortName: 'Frozen Castle', bossName: 'PANDA',
+        skyTop: 0x1e3a8a, fogColor: 0x312e81, fogNear: 22, fogFar: 88,
+        hemiSky: 0x93c5fd, hemiGround: 0x1e1b4b, sunColor: 0xbfdbfe, sunIntensity: 1.0,
+        groundColor: 0xcbd5e1, groundSide: 0x3b82f6, platTop: 0xe2e8f0, platBody: 0x4338ca,
+        particleColor: 0x93c5fd, theme: 'castle'
+      },
+      {
+        name: 'Level 4: Nightfall Peak', shortName: 'Nightfall Peak', bossName: 'HARIHAR BHAI',
+        skyTop: 0x2e1065, fogColor: 0x4c1d95, fogNear: 22, fogFar: 88,
+        hemiSky: 0xd8b4fe, hemiGround: 0x1e1b4b, sunColor: 0xe9d5ff, sunIntensity: 0.95,
+        groundColor: 0x581c87, groundSide: 0x3b0764, platTop: 0xa855f7, platBody: 0x3b0764,
+        particleColor: 0xf0abfc, theme: 'nightfall'
+      },
+      {
+        name: "Level 5: Krish's Kingdom", shortName: "Krish's Kingdom", bossName: 'ADESH',
+        skyTop: 0xfde68a, fogColor: 0xfbcfe8, fogNear: 28, fogFar: 105,
+        hemiSky: 0xfffbeb, hemiGround: 0xf472b6, sunColor: 0xfef08a, sunIntensity: 1.3,
+        groundColor: 0xfff1f2, groundSide: 0xfbbf24, platTop: 0xfce7f3, platBody: 0xf59e0b,
+        particleColor: 0xfef08a, theme: 'kingdom'
+      },
+      {
+        name: 'Level 6: Crystal Glacier', shortName: 'Crystal Glacier', bossName: 'SUBIT',
+        skyTop: 0x0ea5e9, fogColor: 0xa5f3fc, fogNear: 24, fogFar: 94,
+        hemiSky: 0xe0f2fe, hemiGround: 0x0891b2, sunColor: 0xecfeff, sunIntensity: 1.25,
+        groundColor: 0xecfeff, groundSide: 0x06b6d4, platTop: 0xa5f3fc, platBody: 0x0e7490,
+        particleColor: 0x67e8f9, theme: 'valley'
+      },
+      {
+        name: 'Level 7: Sakura Twilight', shortName: 'Sakura Twilight', bossName: 'ISHITA',
+        skyTop: 0xf472b6, fogColor: 0xfbcfe8, fogNear: 26, fogFar: 96,
+        hemiSky: 0xfdf2f8, hemiGround: 0x9d174d, sunColor: 0xfde68a, sunIntensity: 1.15,
+        groundColor: 0xfff1f2, groundSide: 0xec4899, platTop: 0xfbcfe8, platBody: 0xbe185d,
+        particleColor: 0xf9a8d4, theme: 'forest'
+      },
+      {
+        name: 'Level 8: Royal Starlight', shortName: 'Royal Starlight', bossName: 'PANDA',
+        skyTop: 0x1e1b4b, fogColor: 0x3730a3, fogNear: 22, fogFar: 90,
+        hemiSky: 0xc7d2fe, hemiGround: 0x1e1b4b, sunColor: 0xfef08a, sunIntensity: 1.05,
+        groundColor: 0xe0e7ff, groundSide: 0x4f46e5, platTop: 0xfef08a, platBody: 0x312e81,
+        particleColor: 0xfde047, theme: 'castle'
+      },
+      {
+        name: 'Level 9: Obsidian Citadel', shortName: 'Obsidian Citadel', bossName: 'HARIHAR BHAI',
+        skyTop: 0x09061a, fogColor: 0x3b0764, fogNear: 20, fogFar: 86,
+        hemiSky: 0xf0abfc, hemiGround: 0x0f172a, sunColor: 0xf472b6, sunIntensity: 0.95,
+        groundColor: 0x334155, groundSide: 0x1e1b4b, platTop: 0xd946ef, platBody: 0x0f172a,
+        particleColor: 0xe879f9, theme: 'nightfall'
+      },
+      {
+        name: 'Level 10: Grand Golden Palace', shortName: 'Golden Palace', bossName: 'ADESH',
+        skyTop: 0xfbbf24, fogColor: 0xfef3c7, fogNear: 28, fogFar: 110,
+        hemiSky: 0xfffbeb, hemiGround: 0xd97706, sunColor: 0xffffff, sunIntensity: 1.35,
+        groundColor: 0xfffbeb, groundSide: 0xf59e0b, platTop: 0xfef08a, platBody: 0xb45309,
+        particleColor: 0xfde047, theme: 'kingdom'
+      }
+    ];
+
+    /* Exact custom funny stun messages (5.0 seconds) */
+    const STUN_MESSAGES = {
+      'SUBIT': 'Priya didi ji',
+      'ISHITA': 'Meri bestie',
+      'HARIHAR BHAI': 'Me joker hu',
+      'ADESH': 'Priya behen',
+      'PANDA': 'Haaye daiyaa'
+    };
+
+    /* Makeup Magic Items catalog */
+    const MAKEUP_TYPES = [
+      { key: 'lipstick', label: 'Lipstick 💄', color: 0xe11d48, glow: 0xf472b6 },
+      { key: 'kajal', label: 'Kajal', color: 0x1e1b4b, glow: 0x818cf8 },
+      { key: 'vaseline', label: 'Vaseline', color: 0x38bdf8, glow: 0xbae6fd },
+      { key: 'moisturizer', label: '🧴 Moisturizer', color: 0xfbcfe8, glow: 0xfde047 }
+    ];
+
+    /* =========================================================
+       Progress Storage (localStorage: primoon_unlocked_level)
+       ========================================================= */
+    const STORAGE_KEY = 'primoon_unlocked_level';
+
+    function getUnlockedLevel() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const val = parseInt(raw, 10);
+        if (isNaN(val) || val < 1) return 1;
+        return Math.min(WORLDS.length, val);
+      } catch (e) {
+        return 1;
+      }
+    }
+
+    function setUnlockedLevel(lvl) {
+      try {
+        const clamped = Math.max(1, Math.min(WORLDS.length, lvl));
+        localStorage.setItem(STORAGE_KEY, String(clamped));
+      } catch (e) {}
+    }
+
+    function renderLevelSelectGrid() {
+      const unlocked = getUnlockedLevel();
+      levelGridEl.innerHTML = '';
+      WORLDS.forEach(function (w, idx) {
+        const lvlNum = idx + 1;
+        const isUnlocked = lvlNum <= unlocked;
+        const isCleared = lvlNum < unlocked;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'level-card-btn' + (isCleared ? ' cleared' : (!isUnlocked ? ' locked' : ''));
+
+        const numEl = document.createElement('div');
+        numEl.className = 'level-card-num';
+        numEl.textContent = isUnlocked ? ('LEVEL ' + lvlNum + (isCleared ? ' ✓' : '')) : ('🔒 LEVEL ' + lvlNum);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'level-card-name';
+        nameEl.textContent = w.shortName;
+
+        btn.appendChild(numEl);
+        btn.appendChild(nameEl);
+
+        if (isUnlocked) {
+          btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            ensureAudio();
+            startSpecificLevel(idx);
+          });
+        } else {
+          btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            showToast('Clear Level ' + (lvlNum - 1) + ' to unlock!', 1.8);
+          });
+        }
+
+        levelGridEl.appendChild(btn);
+      });
+    }
+
+    function openLevelSelect() {
+      renderLevelSelectGrid();
+      titleOverlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+      levelCompleteOverlay.classList.add('hidden');
+      victoryOverlay.classList.add('hidden');
+      levelSelectOverlay.classList.remove('hidden');
+    }
+
+    /* =========================================================
+       Game State
+       ========================================================= */
+    let gameState = 'title';
+    let currentLevelIndex = 0;
+    let hearts = 3;
+    let priyaHp = 100;
+    const PRIYA_MAX_HP = 100;
+    let collectedCount = 0;
+    const makeupCounts = { lipstick: 0, kajal: 0, vaseline: 0, moisturizer: 0 };
+    let magicUnlocked = false;
+    let bossActive = false;
+    let bossDefeated = false;
+    let gateOpen = false;
+    const levelLength = 196;
+    const TOTAL_PRIMOON = 30;
+    let shakeTimer = 0;
+    let toastTimer = 0;
+    let animTime = 0;
+    let invulnTimer = 0;
+    let coyoteTimer = 0;
+    let jumpBufferTimer = 0;
+    let magicCooldown = 0;
+    let fireworkTimer = 0;
+    let fullMoonTexture = null;
+    let loopStarted = false;
+
+    const input = { left: false, right: false, jump: false, magic: false };
+    const activePointers = { left: new Set(), right: new Set(), jump: new Set(), magic: new Set() };
+
+    let scene, camera, renderer, hemiLight, sunLight, rimLight, levelGroup, fxGroup, clock;
+    let platforms = [];
+    let primoons = [];
+    let makeupItems = [];
+    let monsters = [];
+    let projectiles = [];
+    let bossProjectiles = [];
+    let particles = [];
+    let snowSystem = null;
+    let keyObj = null;
+    let bossObj = null;
+    let krishObj = null;
+    let gateObj = null;
+    let priya = null;
+    let tempVec = null;
+    let ambientFloaters = [];
+
+    /* =========================================================
+       Three.js Scene Setup
+       ========================================================= */
+    function initThree() {
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.set(0, 5.5, 16);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      canvasContainer.appendChild(renderer.domElement);
+
+      hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b82f6, 0.9);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      sunLight.position.set(16, 28, 18);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 90;
+      const d = 28;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      rimLight = new THREE.DirectionalLight(0xfbcfe8, 0.45);
+      rimLight.position.set(-18, 10, -14);
+      scene.add(rimLight);
+
+      levelGroup = new THREE.Group();
+      scene.add(levelGroup);
+      fxGroup = new THREE.Group();
+      scene.add(fxGroup);
+
+      clock = new THREE.Clock();
+      tempVec = new THREE.Vector3();
+    }
+
+    /* =========================================================
+       UI Helpers
+       ========================================================= */
+    function createNameplate(text, cls) {
+      const el = document.createElement('div');
+      el.className = 'nameplate ' + cls;
+      el.textContent = text;
+      nameplatesLayer.appendChild(el);
+      return el;
+    }
+
+    function createStunnedBadge(labelText) {
+      const el = document.createElement('div');
+      el.className = 'stunned-badge';
+      el.textContent = labelText || 'Priya didi ji';
+      el.style.display = 'none';
+      nameplatesLayer.appendChild(el);
+      return el;
+    }
+
+    function updateNameplate(el, worldPos, yOffset, visible) {
+      if (!el || !camera || !tempVec) return;
+      if (!visible) {
+        el.style.opacity = '0';
+        return;
+      }
+      tempVec.copy(worldPos);
+      tempVec.y += yOffset || 0;
+      tempVec.project(camera);
+      if (tempVec.z > 1) {
+        el.style.opacity = '0';
+        return;
+      }
+      const x = (tempVec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-tempVec.y * 0.5 + 0.5) * window.innerHeight;
+      el.style.opacity = '1';
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    }
+
+    function showToast(text, duration) {
+      toastBanner.textContent = text;
+      toastBanner.classList.add('show');
+      toastTimer = duration || 2.0;
+    }
+
+    function updateHeartsUI() {
+      const icons = heartsContainer.querySelectorAll('.heart-icon');
+      icons.forEach(function (icon, i) {
+        if (i < hearts) icon.classList.remove('lost');
+        else icon.classList.add('lost');
+      });
+    }
+
+    function updatePriyaHpUI() {
+      const clamped = Math.max(0, Math.min(PRIYA_MAX_HP, Math.round(priyaHp)));
+      priyaHpFillEl.style.width = clamped + '%';
+      priyaHpTextEl.textContent = clamped + '/' + PRIYA_MAX_HP;
+    }
+
+    function updateMakeupHUD() {
+      const total = makeupCounts.lipstick + makeupCounts.kajal + makeupCounts.vaseline + makeupCounts.moisturizer;
+      makeupTotalEl.textContent = String(total);
+      cntLipstickEl.textContent = String(makeupCounts.lipstick);
+      cntKajalEl.textContent = String(makeupCounts.kajal);
+      cntVaselineEl.textContent = String(makeupCounts.vaseline);
+      cntMoisturizerEl.textContent = String(makeupCounts.moisturizer);
+    }
+
+    function resetMakeupCounts() {
+      makeupCounts.lipstick = 0;
+      makeupCounts.kajal = 0;
+      makeupCounts.vaseline = 0;
+      makeupCounts.moisturizer = 0;
+      updateMakeupHUD();
+    }
+
+    /* =========================================================
+       Procedural Canvas Textures (Safely Wrapped)
+       ========================================================= */
+    function createBrickTexture(baseColor, mortarColor, accentColor, style) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = mortarColor || '#0f172a';
+        ctx.fillRect(0, 0, 256, 128);
+
+        const rows = 4;
+        const cols = 4;
+        const w = 256 / cols;
+        const h = 128 / rows;
+        for (let r = 0; r < rows; r++) {
+          const offset = (r % 2 === 1) ? w / 2 : 0;
+          for (let col = -1; col <= cols; col++) {
+            const x = col * w + offset + 3;
+            const y = r * h + 3;
+            const bw = w - 6;
+            const bh = h - 6;
+            ctx.fillStyle = baseColor;
+            ctx.fillRect(x, y, bw, bh);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.fillRect(x, y, bw, 4);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.fillRect(x, y + bh - 4, bw, 4);
+
+            if (style === 'wood') {
+              ctx.fillStyle = 'rgba(69, 26, 3, 0.25)';
+              ctx.fillRect(x + bw * 0.25, y, 3, bh);
+              ctx.fillRect(x + bw * 0.72, y, 3, bh);
+            } else if (style === 'rune') {
+              ctx.fillStyle = accentColor || '#c084fc';
+              ctx.globalAlpha = 0.28;
+              ctx.beginPath();
+              ctx.moveTo(x + bw * 0.5, y + 6);
+              ctx.lineTo(x + bw - 8, y + bh * 0.5);
+              ctx.lineTo(x + bw * 0.5, y + bh - 6);
+              ctx.lineTo(x + 8, y + bh * 0.5);
+              ctx.closePath();
+              ctx.fill();
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function getFullMoonTexture() {
+      if (fullMoonTexture) return fullMoonTexture;
+      try {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 256, 128);
+        grad.addColorStop(0, '#fffef0');
+        grad.addColorStop(0.5, '#fef08a');
+        grad.addColorStop(1, '#fbcfe8');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 128);
+
+        const craters = [
+          [45, 40, 14], [110, 72, 18], [175, 36, 12], [210, 82, 16],
+          [75, 95, 10], [150, 58, 9], [28, 86, 8], [195, 50, 7]
+        ];
+        craters.forEach(function (cr) {
+          const cx = cr[0], cy = cr[1], r = cr[2];
+          ctx.fillStyle = 'rgba(217, 119, 6, 0.16)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.beginPath();
+          ctx.arc(cx - r * 0.2, cy - r * 0.2, r * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        fullMoonTexture = new THREE.CanvasTexture(c);
+        return fullMoonTexture;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    /* =========================================================
+       Particles & Snow System
+       ========================================================= */
+    function spawnBurst(pos, color, count, speed) {
+      try {
+        const c = count || 12;
+        const spd = speed || 5;
+        const geo = new THREE.SphereGeometry(0.11, 6, 6);
+        const mat = new THREE.MeshBasicMaterial({ color: color });
+        for (let i = 0; i < c; i++) {
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.copy(pos);
+          const angle = Math.random() * Math.PI * 2;
+          const up = Math.random() * spd * 0.9 + 1.5;
+          const out = Math.random() * spd * 0.7;
+          fxGroup.add(mesh);
+          particles.push({
+            mesh: mesh,
+            vx: Math.cos(angle) * out,
+            vy: up,
+            vz: Math.sin(angle) * out,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8
+          });
+        }
+      } catch (e) {}
+    }
+
+    function createSnowSystem(colorHex) {
+      const count = 260;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.1) * (levelLength + 40);
+        positions[i * 3 + 1] = Math.random() * 24;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 32;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: colorHex,
+        size: 0.24,
+        transparent: true,
+        opacity: 0.85
+      });
+      const pts = new THREE.Points(geo, mat);
+      levelGroup.add(pts);
+      return pts;
+    }
+
+    /* =========================================================
+       3D Characters: PRIYA, 5 MONSTERS, LEVEL BOSS, KRISH
+       ========================================================= */
+    function buildPriya() {
+      const group = new THREE.Group();
+      const body = new THREE.Group();
+      group.add(body);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b3, roughness: 0.45 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x2a141d, roughness: 0.35 });
+      const dressMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.3, metalness: 0.12 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.25, metalness: 0.3 });
+
+      const legGeo = new THREE.CylinderGeometry(0.11, 0.1, 0.65, 10);
+      const leftLeg = new THREE.Mesh(legGeo, skinMat);
+      leftLeg.position.set(-0.18, 0.32, 0);
+      leftLeg.castShadow = true;
+      body.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(legGeo, skinMat);
+      rightLeg.position.set(0.18, 0.32, 0);
+      rightLeg.castShadow = true;
+      body.add(rightLeg);
+
+      const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.54, 0.72, 16), dressMat);
+      skirt.position.set(0, 0.78, 0);
+      skirt.castShadow = true;
+      body.add(skirt);
+
+      const hem = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 8, 20), trimMat);
+      hem.rotation.x = Math.PI / 2;
+      hem.position.set(0, 0.45, 0);
+      body.add(hem);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.62, 14), dressMat);
+      torso.position.set(0, 1.18, 0);
+      torso.castShadow = true;
+      body.add(torso);
+
+      const armGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.52, 10);
+      const leftArm = new THREE.Mesh(armGeo, skinMat);
+      leftArm.position.set(-0.36, 1.15, 0);
+      leftArm.rotation.z = 0.25;
+      body.add(leftArm);
+
+      const rightArm = new THREE.Mesh(armGeo, skinMat);
+      rightArm.position.set(0.36, 1.15, 0);
+      rightArm.rotation.z = -0.25;
+      body.add(rightArm);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 18), skinMat);
+      head.position.set(0, 1.82, 0);
+      head.castShadow = true;
+      body.add(head);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+      const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), eyeMat);
+      lEye.position.set(-0.14, 1.86, 0.35);
+      body.add(lEye);
+      const rEye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), eyeMat);
+      rEye.position.set(0.14, 1.86, 0.35);
+      body.add(rEye);
+
+      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      hairCap.position.set(0, 1.88, -0.02);
+      body.add(hairCap);
+
+      const ponytail = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), hairMat);
+      ponytail.scale.set(0.9, 1.65, 0.9);
+      ponytail.position.set(0, 1.62, -0.4);
+      body.add(ponytail);
+
+      const bow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.12), trimMat);
+      bow.position.set(0, 2.08, -0.22);
+      body.add(bow);
+
+      const nameplate = createNameplate('PRIYA', 'priya');
+      return {
+        group: group, body: body, leftLeg: leftLeg, rightLeg: rightLeg,
+        leftArm: leftArm, rightArm: rightArm, nameplate: nameplate,
+        x: 0, y: 0, vx: 0, vy: 0, facing: 1, onGround: false, squash: 1
+      };
+    }
+
+    function buildMonster(name, startX, startY, minX, maxX) {
+      const isSubit = name === 'SUBIT';
+      const isIshita = name === 'ISHITA';
+      const isPanda = name === 'PANDA';
+      const isHarihar = name === 'HARIHAR BHAI';
+      const isAdesh = name === 'ADESH';
+
+      const group = new THREE.Group();
+      group.position.set(startX, startY, 0);
+
+      let bodyColor = 0x0284c7;
+      let hairColor = 0x1e293b;
+      let skinColor = 0xa3e635;
+      let plateClass = 'subit';
+      let speed = 2.5;
+      let scale = 1.0;
+
+      if (isIshita) {
+        bodyColor = 0x9333ea; hairColor = 0x4c1d95; skinColor = 0xf9a8d4; plateClass = 'ishita'; speed = 2.9;
+      } else if (isPanda) {
+        bodyColor = 0xf472b6; hairColor = 0x1f2937; skinColor = 0xffffff; plateClass = 'panda'; speed = 2.6;
+      } else if (isHarihar) {
+        bodyColor = 0x7e22ce; hairColor = 0x22c55e; skinColor = 0xf8fafc; plateClass = 'harihar'; speed = 3.0;
+      } else if (isAdesh) {
+        bodyColor = 0xf59e0b; hairColor = 0x1d4ed8; skinColor = 0xffd1b3; plateClass = 'adesh'; speed = 3.2; scale = 0.72;
+      }
+
+      const mat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.4 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.4 });
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.9, 14), mat);
+      torso.position.set(0, 0.92, 0);
+      torso.castShadow = true;
+      group.add(torso);
+
+      const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.48, 10);
+      const lLeg = new THREE.Mesh(legGeo, mat);
+      lLeg.position.set(-0.2, 0.24, 0);
+      group.add(lLeg);
+      const rLeg = new THREE.Mesh(legGeo, mat);
+      rLeg.position.set(0.2, 0.24, 0);
+      group.add(rLeg);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 14), skinMat);
+      head.position.set(0, 1.56, 0);
+      head.castShadow = true;
+      group.add(head);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat);
+      lEye.position.set(-0.14, 1.6, 0.33);
+      group.add(lEye);
+      const rEye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat);
+      rEye.position.set(0.14, 1.6, 0.33);
+      group.add(rEye);
+
+      if (isSubit) {
+        const shortHair = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.68), hairMat);
+        shortHair.position.set(0, 1.88, -0.02);
+        group.add(shortHair);
+      } else if (isIshita) {
+        const topHair = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
+        topHair.position.set(0, 1.62, -0.02);
+        group.add(topHair);
+        const longHair = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.85, 0.26), hairMat);
+        longHair.position.set(0, 1.28, -0.32);
+        group.add(longHair);
+      } else if (isPanda) {
+        const blackMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 });
+        const earGeo = new THREE.SphereGeometry(0.14, 12, 12);
+        const lEar = new THREE.Mesh(earGeo, blackMat);
+        lEar.position.set(-0.28, 1.9, 0);
+        group.add(lEar);
+        const rEar = new THREE.Mesh(earGeo, blackMat);
+        rEar.position.set(0.28, 1.9, 0);
+        group.add(rEar);
+
+        const patchGeo = new THREE.SphereGeometry(0.11, 10, 10);
+        const lPatch = new THREE.Mesh(patchGeo, blackMat);
+        lPatch.scale.set(1.0, 0.85, 0.45);
+        lPatch.position.set(-0.15, 1.6, 0.31);
+        group.add(lPatch);
+        const rPatch = new THREE.Mesh(patchGeo, blackMat);
+        rPatch.scale.set(1.0, 0.85, 0.45);
+        rPatch.position.set(0.15, 1.6, 0.31);
+        group.add(rPatch);
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), blackMat);
+        nose.position.set(0, 1.48, 0.37);
+        group.add(nose);
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const lPupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), pupilMat);
+        lPupil.position.set(-0.14, 1.61, 0.365);
+        group.add(lPupil);
+        const rPupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), pupilMat);
+        rPupil.position.set(0.14, 1.61, 0.365);
+        group.add(rPupil);
+      } else if (isHarihar) {
+        const redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const wildHairL = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), hairMat);
+        wildHairL.position.set(-0.34, 1.72, -0.05);
+        group.add(wildHairL);
+        const wildHairR = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), hairMat);
+        wildHairR.position.set(0.34, 1.72, -0.05);
+        group.add(wildHairR);
+        const wildHairTop = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.62), hairMat);
+        wildHairTop.position.set(0, 1.9, -0.05);
+        group.add(wildHairTop);
+
+        const redNose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), redMat);
+        redNose.position.set(0, 1.53, 0.38);
+        group.add(redNose);
+
+        const smile = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.03, 8, 14, Math.PI), redMat);
+        smile.rotation.z = Math.PI;
+        smile.position.set(0, 1.44, 0.34);
+        group.add(smile);
+      } else if (isAdesh) {
+        const capMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.41, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
+        cap.position.set(0, 1.64, 0);
+        group.add(cap);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.32), capMat);
+        visor.position.set(0, 1.66, 0.38);
+        group.add(visor);
+      }
+
+      group.scale.setScalar(scale);
+
+      const starRing = new THREE.Group();
+      starRing.position.set(0, 2.25, 0);
+      starRing.visible = false;
+      const starMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+      for (let i = 0; i < 4; i++) {
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), starMat);
+        const ang = (i / 4) * Math.PI * 2;
+        star.position.set(Math.cos(ang) * 0.6, 0, Math.sin(ang) * 0.6);
+        starRing.add(star);
+      }
+      group.add(starRing);
+
+      levelGroup.add(group);
+      const customStunText = STUN_MESSAGES[name] || 'Priya didi ji';
+      return {
+        name: name,
+        group: group,
+        lLeg: lLeg,
+        rLeg: rLeg,
+        starRing: starRing,
+        nameplate: createNameplate(name, plateClass),
+        stunnedBadge: createStunnedBadge(customStunText),
+        x: startX,
+        y: startY,
+        minX: minX,
+        maxX: maxX,
+        zoneMinX: minX,
+        zoneMaxX: maxX,
+        patrolDir: 1,
+        dir: 1,
+        speed: speed,
+        scale: scale,
+        isStunned: false,
+        stunnedUntil: 0
+      };
+    }
+
+    function computeSafePatrolZone(spawnX, slotMin, slotMax, elevList, monsterHalfW, wallBuffer) {
+      const margin = (monsterHalfW || 0.55) + (wallBuffer || 1.0);
+      let safeMin = slotMin;
+      let safeMax = slotMax;
+
+      for (let i = 0; i < elevList.length; i++) {
+        const p = elevList[i];
+        const pMin = p.x - p.w / 2;
+        const pMax = p.x + p.w / 2;
+        if (p.y - 1.0 <= 2.0 && p.y >= 0.2) {
+          if (pMax <= spawnX && pMax + margin > safeMin) {
+            safeMin = pMax + margin;
+          } else if (pMin >= spawnX && pMin - margin < safeMax) {
+            safeMax = pMin - margin;
+          }
+        }
+      }
+
+      if (safeMax <= safeMin + 1.5) {
+        safeMin = Math.max(slotMin, spawnX - 3.5);
+        safeMax = Math.min(slotMax, spawnX + 3.5);
+      }
+      return { zoneMinX: safeMin, zoneMaxX: safeMax };
+    }
+
+    function buildBoss(x, y, bossName) {
+      const charData = buildMonster(bossName || 'SUBIT', x, y, x - 2, x + 2);
+      const bossScale = 2.2;
+      charData.group.scale.setScalar(bossScale);
+
+      charData.nameplate.className = 'nameplate boss';
+      charData.nameplate.textContent = bossName || 'SUBIT';
+
+      if (charData.stunnedBadge && charData.stunnedBadge.parentNode) {
+        charData.stunnedBadge.parentNode.removeChild(charData.stunnedBadge);
+      }
+
+      const maxHp = 100 + currentLevelIndex * 18;
+      const baseAttackInterval = Math.max(1.5, 2.8 - currentLevelIndex * 0.14);
+
+      return {
+        name: bossName || 'SUBIT',
+        group: charData.group,
+        lLeg: charData.lLeg,
+        rLeg: charData.rLeg,
+        nameplate: charData.nameplate,
+        x: x,
+        y: y,
+        baseX: x,
+        baseY: y,
+        scale: bossScale,
+        hp: maxHp,
+        maxHp: maxHp,
+        alive: true,
+        hitFlash: 0,
+        attackTimer: 1.6,
+        attackInterval: baseAttackInterval,
+        telegraphTimer: 0
+      };
+    }
+
+    function fireBossProjectile() {
+      if (!bossActive || !bossObj || !bossObj.alive || !priya) return;
+      SFX.bossSpawn();
+
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.46, 14, 14),
+        new THREE.MeshStandardMaterial({
+          color: 0xff4d6d,
+          emissive: 0xd946ef,
+          emissiveIntensity: 1.5,
+          roughness: 0.1
+        })
+      );
+      const startX = bossObj.x - 1.2;
+      const startY = bossObj.y + 2.4;
+      orb.position.set(startX, startY, 0);
+      fxGroup.add(orb);
+
+      const dx = priya.x - startX;
+      const dy = (priya.y + 1.0) - startY;
+      const len = Math.hypot(dx, dy) || 1;
+      const speed = 10.5 + currentLevelIndex * 0.7;
+      bossProjectiles.push({
+        mesh: orb,
+        x: startX,
+        y: startY,
+        vx: (dx / len) * speed,
+        vy: (dy / len) * speed,
+        life: 3.4
+      });
+    }
+
+    function buildKrish(x, y) {
+      const group = new THREE.Group();
+      group.position.set(x, y, 0);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b3, roughness: 0.45 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 });
+      const outfitMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.15 });
+
+      const legGeo = new THREE.CylinderGeometry(0.12, 0.11, 0.72, 10);
+      const lLeg = new THREE.Mesh(legGeo, hairMat);
+      lLeg.position.set(-0.18, 0.36, 0);
+      group.add(lLeg);
+      const rLeg = new THREE.Mesh(legGeo, hairMat);
+      rLeg.position.set(0.18, 0.36, 0);
+      group.add(rLeg);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.85, 14), outfitMat);
+      torso.position.set(0, 1.12, 0);
+      torso.castShadow = true;
+      group.add(torso);
+
+      const armGeo = new THREE.CylinderGeometry(0.09, 0.08, 0.56, 10);
+      const lArm = new THREE.Mesh(armGeo, outfitMat);
+      lArm.position.set(-0.42, 1.18, 0);
+      group.add(lArm);
+      const rArm = new THREE.Mesh(armGeo, outfitMat);
+      rArm.position.set(0.42, 1.38, 0);
+      group.add(rArm);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 16), skinMat);
+      head.position.set(0, 1.88, 0);
+      head.castShadow = true;
+      group.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.43, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+      hair.position.set(0, 1.94, -0.02);
+      group.add(hair);
+
+      levelGroup.add(group);
+      return { group: group, rArm: rArm, nameplate: createNameplate('KRISH', 'krish'), x: x, y: y };
+    }
+
+    /* =========================================================
+       Level Builder
+       ========================================================= */
+    function clearLevel() {
+      while (levelGroup.children.length > 0) {
+        levelGroup.remove(levelGroup.children[0]);
+      }
+      while (fxGroup.children.length > 0) {
+        fxGroup.remove(fxGroup.children[0]);
+      }
+      nameplatesLayer.innerHTML = '';
+      platforms = [];
+      primoons = [];
+      makeupItems = [];
+      monsters = [];
+      projectiles = [];
+      bossProjectiles = [];
+      particles = [];
+      ambientFloaters = [];
+      snowSystem = null;
+      keyObj = null;
+      bossObj = null;
+      krishObj = null;
+      gateObj = null;
+      priya = null;
+    }
+
+    function createSkyGradientTexture(topHex, midHex, botHex) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 4;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 512);
+        g.addColorStop(0, topHex);
+        g.addColorStop(0.55, midHex);
+        g.addColorStop(1, botHex);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 4, 512);
+        return new THREE.CanvasTexture(c);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function buildScenery(w) {
+      ambientFloaters = [];
+      const skyPalettes = {
+        forest: ['#38bdf8', '#93c5fd', '#e0f2fe'],
+        valley: ['#0284c7', '#38bdf8', '#cffafe'],
+        castle: ['#1e1b4b', '#312e81', '#60a5fa'],
+        nightfall: ['#09061a', '#2e1065', '#6b21a8'],
+        kingdom: ['#f472b6', '#fbcfe8', '#fde68a']
+      };
+      const pal = skyPalettes[w.theme] || skyPalettes.forest;
+      const skyTex = createSkyGradientTexture(pal[0], pal[1], pal[2]);
+      scene.background = skyTex || new THREE.Color(w.skyTop);
+
+      for (let hx = -18; hx <= levelLength + 34; hx += 18) {
+        const hillColor = w.theme === 'forest' ? 0xcbd5e1
+          : w.theme === 'valley' ? 0x7dd3fc
+          : w.theme === 'castle' ? 0x312e81
+          : w.theme === 'nightfall' ? 0x3b0764
+          : 0xfbcfe8;
+        const hill = new THREE.Mesh(
+          new THREE.SphereGeometry(11 + (Math.abs(hx) % 5), 14, 10),
+          new THREE.MeshStandardMaterial({ color: hillColor, roughness: 0.85, metalness: 0.05 })
+        );
+        hill.scale.set(1.5, 0.72, 0.65);
+        hill.position.set(hx, -2.2, -19 - (Math.abs(Math.sin(hx)) * 6));
+        levelGroup.add(hill);
+      }
+
+      for (let sx = -10; sx <= levelLength + 20; sx += 7) {
+        const z = -6.5 - (Math.abs(Math.sin(sx * 0.7)) * 8);
+        if (w.theme === 'forest') {
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.38, 1.8, 8),
+            new THREE.MeshStandardMaterial({ color: 0x78350f })
+          );
+          trunk.position.set(sx, 0.9, z);
+          levelGroup.add(trunk);
+          const foliage = new THREE.Mesh(
+            new THREE.ConeGeometry(1.9, 4.4, 10),
+            new THREE.MeshStandardMaterial({ color: w.name.indexOf('Sakura') !== -1 ? 0xf472b6 : 0x16a34a, roughness: 0.5 })
+          );
+          foliage.position.set(sx, 3.6, z);
+          levelGroup.add(foliage);
+          const snowTop = new THREE.Mesh(
+            new THREE.ConeGeometry(1.15, 1.9, 10),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+          );
+          snowTop.position.set(sx, 5.1, z);
+          levelGroup.add(snowTop);
+
+          if (sx % 21 === 0) {
+            const mtn = new THREE.Mesh(
+              new THREE.ConeGeometry(6.5, 16, 6),
+              new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 })
+            );
+            mtn.position.set(sx, 7.0, -24);
+            levelGroup.add(mtn);
+            const cap = new THREE.Mesh(
+              new THREE.ConeGeometry(2.9, 6.2, 6),
+              new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+            );
+            cap.position.set(sx, 12.1, -24);
+            levelGroup.add(cap);
+          }
+
+          if (sx % 14 === 0) {
+            const cloud = new THREE.Group();
+            const cMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+            const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), cMat);
+            const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 8), cMat);
+            c2.position.set(1.2, -0.25, 0);
+            const c3 = new THREE.Mesh(new THREE.SphereGeometry(1.0, 10, 8), cMat);
+            c3.position.set(-1.15, -0.3, 0);
+            cloud.add(c1, c2, c3);
+            cloud.position.set(sx, 11.5 + (Math.abs(sx) % 4), -16 - (Math.abs(sx) % 6));
+            levelGroup.add(cloud);
+            ambientFloaters.push({ mesh: cloud, baseY: cloud.position.y, speed: 0.8, amp: 0.35, driftX: 0.65 });
+          }
+        } else if (w.theme === 'valley') {
+          const peak = new THREE.Mesh(
+            new THREE.ConeGeometry(3.4, 9 + (Math.abs(sx) % 6), 6),
+            new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.22, metalness: 0.25, transparent: true, opacity: 0.88 })
+          );
+          peak.position.set(sx, 4.0, z - 2);
+          levelGroup.add(peak);
+
+          if (sx % 28 === 0) {
+            const fall = new THREE.Mesh(
+              new THREE.PlaneGeometry(3.8, 16),
+              new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+            );
+            fall.position.set(sx + 2, 7.2, -20);
+            levelGroup.add(fall);
+          }
+
+          if (sx % 14 === 0) {
+            const shard = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.9, 0),
+              new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x0284c7, emissiveIntensity: 0.45 })
+            );
+            shard.position.set(sx, 8.5 + (Math.abs(sx) % 4), -12);
+            levelGroup.add(shard);
+            ambientFloaters.push({ mesh: shard, baseY: shard.position.y, speed: 1.5, amp: 0.6, rotY: 1.1 });
+          }
+        } else if (w.theme === 'castle') {
+          const tower = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.3, 1.5, 9, 8),
+            new THREE.MeshStandardMaterial({ color: 0x6366f1, roughness: 0.35 })
+          );
+          tower.position.set(sx, 4.5, z - 2);
+          levelGroup.add(tower);
+          const spire = new THREE.Mesh(
+            new THREE.ConeGeometry(1.6, 3.6, 8),
+            new THREE.MeshStandardMaterial({ color: 0x93c5fd, emissive: 0x38bdf8, emissiveIntensity: 0.3 })
+          );
+          spire.position.set(sx, 10.6, z - 2);
+          levelGroup.add(spire);
+
+          const win = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.9, 0.1),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+          );
+          win.position.set(sx, 6.2, z - 0.6);
+          levelGroup.add(win);
+
+          if (sx % 14 === 0) {
+            const crystal = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.75, 0),
+              new THREE.MeshStandardMaterial({ color: 0x93c5fd, emissive: 0x60a5fa, emissiveIntensity: 0.85 })
+            );
+            crystal.position.set(sx + 3, 9.2 + (Math.abs(sx) % 3), -10);
+            levelGroup.add(crystal);
+            ambientFloaters.push({ mesh: crystal, baseY: crystal.position.y, speed: 2.0, amp: 0.55, rotY: 1.8 });
+          }
+        } else if (w.theme === 'nightfall') {
+          const mtn = new THREE.Mesh(
+            new THREE.ConeGeometry(4.0, 11 + (Math.abs(sx) % 4), 5),
+            new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.5 })
+          );
+          mtn.position.set(sx, 4.8, z - 2);
+          levelGroup.add(mtn);
+
+          if (sx % 14 === 0) {
+            const orb = new THREE.Mesh(
+              new THREE.SphereGeometry(0.45, 10, 10),
+              new THREE.MeshBasicMaterial({ color: (sx % 28 === 0) ? 0xfde047 : 0xf0abfc })
+            );
+            orb.position.set(sx, 6.5 + (Math.abs(sx) % 5), -11);
+            levelGroup.add(orb);
+            ambientFloaters.push({ mesh: orb, baseY: orb.position.y, speed: 1.6, amp: 0.85 });
+          }
+        } else {
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.65, 0.75, 7, 12),
+            new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.3 })
+          );
+          pillar.position.set(sx, 3.5, z - 1);
+          levelGroup.add(pillar);
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(1.1, 14, 12),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.65, roughness: 0.2 })
+          );
+          dome.position.set(sx, 7.6, z - 1);
+          levelGroup.add(dome);
+
+          if (sx % 21 === 0) {
+            const island = new THREE.Group();
+            const top = new THREE.Mesh(
+              new THREE.CylinderGeometry(2.6, 1.8, 0.9, 10),
+              new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.35 })
+            );
+            const bottom = new THREE.Mesh(
+              new THREE.ConeGeometry(1.8, 2.2, 8),
+              new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.35, roughness: 0.4 })
+            );
+            bottom.rotation.x = Math.PI;
+            bottom.position.y = -1.5;
+            island.add(top, bottom);
+            island.position.set(sx, 10.5 + (Math.abs(sx) % 3), -16);
+            levelGroup.add(island);
+            ambientFloaters.push({ mesh: island, baseY: island.position.y, speed: 1.1, amp: 0.45 });
+          }
+        }
+      }
+
+      if (w.theme === 'nightfall') {
+        const giantMoon = new THREE.Mesh(
+          new THREE.SphereGeometry(6.2, 24, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        giantMoon.position.set(96, 16, -34);
+        levelGroup.add(giantMoon);
+
+        const starCount = 320;
+        const sGeo = new THREE.BufferGeometry();
+        const sPos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          sPos[i * 3] = (Math.random() - 0.1) * (levelLength + 60);
+          sPos[i * 3 + 1] = 6 + Math.random() * 24;
+          sPos[i * 3 + 2] = -24 - Math.random() * 18;
+        }
+        sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+        const stars = new THREE.Points(
+          sGeo,
+          new THREE.PointsMaterial({ color: 0xfef9c3, size: 0.38, transparent: true, opacity: 0.92 })
+        );
+        levelGroup.add(stars);
+      }
+    }
+
+    function buildGate(x, y) {
+      const group = new THREE.Group();
+      group.position.set(x, y, 0);
+
+      const archMat = new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.6, roughness: 0.25 });
+      const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.2, 1.0), archMat);
+      leftPillar.position.set(-1.6, 2.6, 0);
+      group.add(leftPillar);
+      const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.2, 1.0), archMat);
+      rightPillar.position.set(1.6, 2.6, 0);
+      group.add(rightPillar);
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.8, 1.2), archMat);
+      topBar.position.set(0, 5.4, 0);
+      group.add(topBar);
+
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 4.8, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xbe185d, emissiveIntensity: 0.45, transparent: true, opacity: 0.85 })
+      );
+      door.position.set(0, 2.4, 0);
+      group.add(door);
+
+      levelGroup.add(group);
+      return { group: group, door: door, x: x, y: y };
+    }
+
+    function loadLevel(index) {
+      try {
+        currentLevelIndex = index;
+        const w = WORLDS[index];
+        clearLevel();
+
+        scene.background = new THREE.Color(w.skyTop);
+        scene.fog = new THREE.Fog(w.fogColor, w.fogNear, w.fogFar);
+        hemiLight.color.setHex(w.hemiSky);
+        hemiLight.groundColor.setHex(w.hemiGround);
+        sunLight.color.setHex(w.sunColor);
+        sunLight.intensity = w.sunIntensity;
+
+        levelNameEl.textContent = w.name;
+        collectedCount = 0;
+        primoonCounterEl.textContent = '0/' + TOTAL_PRIMOON;
+        resetMakeupCounts();
+        magicUnlocked = false;
+        btnMagic.classList.remove('unlocked');
+        bossActive = false;
+        bossDefeated = false;
+        gateOpen = false;
+        bossHudEl.classList.remove('active');
+        priyaHpHudEl.classList.remove('active');
+        hearts = 3;
+        priyaHp = PRIYA_MAX_HP;
+        invulnTimer = 0;
+        updateHeartsUI();
+        updatePriyaHpUI();
+
+        const styleMap = { forest: 'wood', valley: 'brick', castle: 'brick', nightfall: 'rune', kingdom: 'brick' };
+        const texStyle = styleMap[w.theme] || 'brick';
+
+        function addPlatform(x, topY, width, height, topColor, bodyColor, style) {
+          const minX = x - width / 2;
+          const maxX = x + width / 2;
+          const minY = topY - height;
+          const group = new THREE.Group();
+
+          const tex = createBrickTexture(
+            '#' + new THREE.Color(bodyColor).getHexString(),
+            '#0f172a',
+            '#fde047',
+            style
+          );
+          if (tex) {
+            tex.repeat.set(Math.max(1, Math.round(width / 3)), Math.max(1, Math.round(height / 1.5)));
+          }
+
+          const bodyMat = new THREE.MeshStandardMaterial({
+            color: tex ? 0xffffff : bodyColor,
+            map: tex || null,
+            roughness: 0.55,
+            metalness: 0.08
+          });
+          const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, 3.2), bodyMat);
+          bodyMesh.position.set(x, topY - height / 2, 0);
+          bodyMesh.receiveShadow = true;
+          bodyMesh.castShadow = true;
+          group.add(bodyMesh);
+
+          const topMat = new THREE.MeshStandardMaterial({ color: topColor, roughness: 0.35, metalness: 0.1 });
+          const topMesh = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, 0.24, 3.4), topMat);
+          topMesh.position.set(x, topY - 0.1, 0);
+          topMesh.receiveShadow = true;
+          group.add(topMesh);
+
+          levelGroup.add(group);
+          platforms.push({ minX: minX, maxX: maxX, minY: minY, topY: topY, width: width, height: height });
+        }
+
+        function addPrimoon(x, y) {
+          const group = new THREE.Group();
+          group.position.set(x, y, 0);
+          const moonTex = getFullMoonTexture();
+          const moonMat = new THREE.MeshStandardMaterial({
+            color: moonTex ? 0xffffff : 0xfef08a,
+            map: moonTex || null,
+            emissive: 0xfacc15,
+            emissiveIntensity: 0.45,
+            roughness: 0.2,
+            metalness: 0.15
+          });
+          const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 16), moonMat);
+          group.add(sphere);
+
+          const halo = new THREE.Mesh(
+            new THREE.RingGeometry(0.48, 0.66, 20),
+            new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+          );
+          group.add(halo);
+
+          levelGroup.add(group);
+          primoons.push({ group: group, x: x, baseY: y, collected: false });
+        }
+
+        function addMakeupItem(typeDef, x, y) {
+          const group = new THREE.Group();
+          group.position.set(x, y, 0);
+
+          const bodyMat = new THREE.MeshStandardMaterial({
+            color: typeDef.color,
+            emissive: typeDef.glow,
+            emissiveIntensity: 0.4,
+            roughness: 0.2,
+            metalness: 0.35
+          });
+
+          if (typeDef.key === 'lipstick') {
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.46, 12), new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.6, roughness: 0.2 }));
+            base.position.y = -0.18;
+            const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.42, 12), bodyMat);
+            tip.position.y = 0.22;
+            group.add(base, tip);
+          } else if (typeDef.key === 'kajal') {
+            const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.78, 10), bodyMat);
+            pencil.rotation.z = 0.35;
+            group.add(pencil);
+          } else if (typeDef.key === 'vaseline') {
+            const jar = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.46, 0.36), bodyMat);
+            const lid = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.16, 0.38), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.25 }));
+            lid.position.y = 0.31;
+            group.add(jar, lid);
+          } else {
+            const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.68, 12), bodyMat);
+            const pump = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }));
+            pump.position.y = 0.44;
+            group.add(bottle, pump);
+          }
+
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.52, 0.04, 8, 18),
+            new THREE.MeshBasicMaterial({ color: typeDef.glow, transparent: true, opacity: 0.7 })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = -0.32;
+          group.add(ring);
+
+          levelGroup.add(group);
+          makeupItems.push({
+            key: typeDef.key,
+            label: typeDef.label,
+            glow: typeDef.glow,
+            group: group,
+            x: x,
+            baseY: y,
+            collected: false,
+            nameplate: createNameplate(typeDef.label, 'makeup')
+          });
+        }
+
+        addPlatform(levelLength / 2 - 4, 0, levelLength + 20, 4.4, w.groundColor, w.groundSide, texStyle);
+
+        const elevLayout = [
+          { x: 9, y: 1.45, w: 6.2 }, { x: 20, y: 2.35, w: 5.8 }, { x: 31, y: 1.5, w: 6.2 },
+          { x: 43, y: 2.45, w: 6.0 }, { x: 55, y: 1.6, w: 6.4 }, { x: 67, y: 2.55, w: 6.0 },
+          { x: 80, y: 1.65, w: 6.6 }, { x: 92, y: 2.45, w: 6.2 }, { x: 105, y: 1.55, w: 6.4 },
+          { x: 118, y: 2.6, w: 6.2 }, { x: 130, y: 1.65, w: 6.4 }, { x: 142, y: 2.5, w: 6.0 },
+          { x: 154, y: 1.6, w: 6.2 }, { x: 166, y: 2.65, w: 6.0 }
+        ];
+        elevLayout.forEach(function (p) {
+          addPlatform(p.x, p.y, p.w, 1.0, w.platTop, w.platBody, texStyle);
+        });
+
+        for (let i = 0; i < TOTAL_PRIMOON; i++) {
+          const mx = 5 + i * 5.45;
+          const onElev = elevLayout.find(function (p) {
+            return mx >= p.x - p.w / 2 && mx <= p.x + p.w / 2;
+          });
+          const my = onElev ? onElev.y + 1.25 : (i % 2 === 0 ? 1.45 : 2.15);
+          addPrimoon(mx, my);
+        }
+
+        const makeupSpots = [11, 24, 39, 53, 69, 86, 102, 121, 139, 158];
+        makeupSpots.forEach(function (mx, idx) {
+          const typeDef = MAKEUP_TYPES[(idx + index) % MAKEUP_TYPES.length];
+          const onElev = elevLayout.find(function (p) {
+            return mx >= p.x - p.w / 2 && mx <= p.x + p.w / 2;
+          });
+          const my = onElev ? onElev.y + 1.45 : 1.55;
+          addMakeupItem(typeDef, mx, my);
+        });
+
+        buildScenery(w);
+        snowSystem = createSnowSystem(w.particleColor);
+
+        // Randomized Monster Spawning (Fisher-Yates shuffle + ±4 X offset)
+        const monsterNames = ['SUBIT', 'ISHITA', 'PANDA', 'HARIHAR BHAI', 'ADESH'];
+        for (let i = monsterNames.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = monsterNames[i];
+          monsterNames[i] = monsterNames[j];
+          monsterNames[j] = tmp;
+        }
+        const baseSlots = [
+          { x: 26, min: 14, max: 38 },
+          { x: 62, min: 50, max: 74 },
+          { x: 98, min: 86, max: 110 },
+          { x: 134, min: 122, max: 146 },
+          { x: 166, min: 154, max: 174 }
+        ];
+        baseSlots.forEach(function (slot, idx) {
+          const jitter = (Math.random() - 0.5) * 8;
+          const spawnX = Math.max(slot.min + 2.5, Math.min(slot.max - 2.5, slot.x + jitter));
+          const zone = computeSafePatrolZone(spawnX, slot.min, slot.max, elevLayout, 0.55, 1.0);
+          const mon = buildMonster(monsterNames[idx], spawnX, 0, zone.zoneMinX, zone.zoneMaxX);
+          mon.zoneMinX = zone.zoneMinX;
+          mon.zoneMaxX = zone.zoneMaxX;
+          mon.patrolDir = (Math.random() > 0.5) ? 1 : -1;
+          mon.dir = mon.patrolDir;
+          mon.x = Math.max(mon.zoneMinX, Math.min(mon.zoneMaxX, mon.x));
+          mon.group.position.set(mon.x, mon.y, 0);
+          monsters.push(mon);
+        });
+
+        gateObj = buildGate(182, 0);
+        krishObj = buildKrish(186.8, 0);
+        priya = buildPriya();
+        priya.x = 0;
+        priya.y = 0;
+        priya.group.position.set(priya.x, priya.y, 0);
+        levelGroup.add(priya.group);
+      } catch (e) {
+        console.warn('Error loading level:', e);
+      }
+    }
+
+    function spawnMagicalKey() {
+      const group = new THREE.Group();
+      const keyX = Math.min(174, Math.max(priya.x + 5, 168));
+      group.position.set(keyX, 2.2, 0);
+
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.65,
+        metalness: 0.85,
+        roughness: 0.15
+      });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.12, 10, 18), goldMat);
+      ring.position.y = 0.45;
+      group.add(ring);
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, 0.18), goldMat);
+      shaft.position.y = -0.25;
+      group.add(shaft);
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.18), goldMat);
+      tooth.position.set(0.18, -0.52, 0);
+      group.add(tooth);
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.6, 1.0, 18, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+      );
+      beam.position.y = 7;
+      group.add(beam);
+
+      levelGroup.add(group);
+      keyObj = { group: group, x: keyX, y: 2.2, collected: false };
+      SFX.key();
+      showToast('MAGICAL KEY UNLOCKED!', 2.6);
+    }
+
+    function triggerBossSpawn() {
+      const w = WORLDS[currentLevelIndex];
+      const bossName = w.bossName || 'SUBIT';
+      bossActive = true;
+      magicUnlocked = true;
+      btnMagic.classList.add('unlocked');
+      shakeTimer = 0.55;
+      bossObj = buildBoss(178.5, 0, bossName);
+      bossHpNameEl.textContent = bossName;
+      bossHudEl.classList.add('active');
+      priyaHp = PRIYA_MAX_HP;
+      updatePriyaHpUI();
+      priyaHpHudEl.classList.add('active');
+      updateBossHUD();
+      SFX.bossSpawn();
+      showToast('BOSS: ' + bossName + '! DODGE & USE MAGIC!', 2.8);
+    }
+
+    function updateBossHUD() {
+      if (!bossObj) return;
+      const pct = Math.max(0, Math.round((bossObj.hp / bossObj.maxHp) * 100));
+      bossHpFillEl.style.width = pct + '%';
+      bossHpTextEl.textContent = pct + '%';
+    }
+
+    function fireMagic() {
+      if (gameState !== 'playing' || !magicUnlocked || magicCooldown > 0 || !priya) return;
+      magicCooldown = 0.34;
+      SFX.magic();
+
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.38, 14, 14),
+        new THREE.MeshStandardMaterial({
+          color: 0xf0abfc,
+          emissive: 0xd946ef,
+          emissiveIntensity: 1.4,
+          roughness: 0.1
+        })
+      );
+      const startX = priya.x + priya.facing * 0.9;
+      const startY = priya.y + 1.2;
+      orb.position.set(startX, startY, 0);
+      fxGroup.add(orb);
+
+      let vx = priya.facing * 16;
+      let vy = 0.4;
+      if (bossActive && bossObj && bossObj.alive) {
+        const dx = bossObj.x - startX;
+        const dy = (bossObj.y + 1.8) - startY;
+        const len = Math.hypot(dx, dy) || 1;
+        vx = (dx / len) * 18;
+        vy = (dy / len) * 18;
+      }
+      projectiles.push({ mesh: orb, x: startX, y: startY, vx: vx, vy: vy, life: 2.2 });
+    }
+
+    /* =========================================================
+       Start Game, Level Select & Developer Handlers
+       ========================================================= */
+    function startSpecificLevel(index) {
+      ensureAudio();
+      developerOverlay.classList.add('hidden');
+      titleOverlay.classList.add('hidden');
+      levelSelectOverlay.classList.add('hidden');
+      levelCompleteOverlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+      victoryOverlay.classList.add('hidden');
+
+      loadLevel(index);
+      gameState = 'playing';
+      showToast('COLLECT ' + TOTAL_PRIMOON + ' PRIMOON!', 2.2);
+
+      if (!loopStarted) {
+        loopStarted = true;
+        animate();
+      }
+    }
+
+    btnPlayNow.addEventListener('click', function (e) {
+      e.preventDefault();
+      ensureAudio();
+      openLevelSelect();
+    });
+
+    btnBackTitle.addEventListener('click', function (e) {
+      e.preventDefault();
+      levelSelectOverlay.classList.add('hidden');
+      titleOverlay.classList.remove('hidden');
+    });
+
+    btnNextLevel.addEventListener('click', function (e) {
+      e.preventDefault();
+      const nextIdx = Math.min(WORLDS.length - 1, currentLevelIndex + 1);
+      startSpecificLevel(nextIdx);
+    });
+
+    btnCompleteLevels.addEventListener('click', openLevelSelect);
+    btnPauseLevels.addEventListener('click', openLevelSelect);
+    btnGameoverLevels.addEventListener('click', openLevelSelect);
+    btnVictoryLevels.addEventListener('click', openLevelSelect);
+
+    btnDeveloper.addEventListener('click', function (e) {
+      e.preventDefault();
+      ensureAudio();
+      developerOverlay.classList.remove('hidden');
+    });
+    btnCloseDeveloper.addEventListener('click', function (e) {
+      e.preventDefault();
+      developerOverlay.classList.add('hidden');
+    });
+
+    /* =========================================================
+       Controls (Multi-Touch Pointer + Keyboard)
+       ========================================================= */
+    function bindButton(el, key, onDownAction) {
+      el.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        ensureAudio();
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        activePointers[key].add(e.pointerId);
+        input[key] = true;
+        el.classList.add('pressed');
+        if (onDownAction) onDownAction();
+      });
+      const release = function (e) {
+        activePointers[key].delete(e.pointerId);
+        if (activePointers[key].size === 0) {
+          input[key] = false;
+          el.classList.remove('pressed');
+        }
+      };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('pointerleave', release);
+    }
+
+    bindButton(btnLeft, 'left');
+    bindButton(btnRight, 'right');
+    bindButton(btnJump, 'jump', function () { jumpBufferTimer = 0.16; });
+    bindButton(btnMagic, 'magic', function () { fireMagic(); });
+
+    window.addEventListener('keydown', function (e) {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].indexOf(e.code) !== -1) e.preventDefault();
+      ensureAudio();
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (!input.jump) jumpBufferTimer = 0.16;
+        input.jump = true;
+      }
+      if (e.code === 'KeyF' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'Enter') fireMagic();
+      if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+    });
+
+    window.addEventListener('keyup', function (e) {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') input.jump = false;
+    });
+
+    function togglePause() {
+      if (gameState === 'playing') {
+        gameState = 'paused';
+        pauseOverlay.classList.remove('hidden');
+      } else if (gameState === 'paused') {
+        gameState = 'playing';
+        pauseOverlay.classList.add('hidden');
+      }
+    }
+
+    btnPause.addEventListener('click', togglePause);
+    btnResume.addEventListener('click', togglePause);
+    btnRestartLevel.addEventListener('click', function () {
+      pauseOverlay.classList.add('hidden');
+      loadLevel(currentLevelIndex);
+      gameState = 'playing';
+    });
+    btnToggleSfx.addEventListener('click', function () {
+      sfxEnabled = !sfxEnabled;
+      btnToggleSfx.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+    });
+    btnTryAgain.addEventListener('click', function () {
+      gameoverOverlay.classList.add('hidden');
+      loadLevel(currentLevelIndex);
+      gameState = 'playing';
+    });
+    btnPlayAgain.addEventListener('click', function () {
+      victoryOverlay.classList.add('hidden');
+      startSpecificLevel(0);
+    });
+
+    window.addEventListener('resize', function () {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================
+       Physics & Main Loop (Separated-Axis Solid AABB)
+       ========================================================= */
+    function updatePhysics(dt) {
+      if (!priya) return;
+      const nowMs = performance.now();
+
+      if (invulnTimer > 0) invulnTimer -= dt;
+      if (magicCooldown > 0) magicCooldown -= dt;
+      if (jumpBufferTimer > 0) jumpBufferTimer -= dt;
+      if (shakeTimer > 0) shakeTimer -= dt;
+      if (toastTimer > 0) {
+        toastTimer -= dt;
+        if (toastTimer <= 0) toastBanner.classList.remove('show');
+      }
+
+      const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const maxSpeed = 8.4;
+      const accel = priya.onGround ? 52 : 34;
+      const decel = priya.onGround ? 44 : 18;
+      if (moveDir !== 0) {
+        priya.vx += moveDir * accel * dt;
+        priya.vx = Math.max(-maxSpeed, Math.min(maxSpeed, priya.vx));
+        priya.facing = moveDir;
+      } else {
+        const drop = decel * dt;
+        if (Math.abs(priya.vx) <= drop) priya.vx = 0;
+        else priya.vx -= Math.sign(priya.vx) * drop;
+      }
+
+      if (priya.onGround) coyoteTimer = 0.1;
+      else coyoteTimer -= dt;
+
+      if (jumpBufferTimer > 0 && coyoteTimer > 0) {
+        priya.vy = 14.2;
+        priya.onGround = false;
+        coyoteTimer = 0;
+        jumpBufferTimer = 0;
+        priya.squash = 1.24;
+        SFX.jump();
+      }
+
+      priya.vy -= 34 * dt;
+      if (priya.vy < -24) priya.vy = -24;
+
+      const halfW = 0.42;
+      const pHeight = 2.05;
+
+      // 1. Horizontal (X) Axis Resolution
+      priya.x += priya.vx * dt;
+      priya.x = Math.max(-5, Math.min(levelLength - 4, priya.x));
+
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        const playerBottom = priya.y;
+        const playerTop = priya.y + pHeight;
+        const overlapsY = (playerTop > p.minY + 0.08) && (playerBottom < p.topY - 0.08);
+        if (overlapsY && (priya.x + halfW > p.minX) && (priya.x - halfW < p.maxX)) {
+          if (priya.vx > 0) {
+            priya.x = p.minX - halfW;
+          } else if (priya.vx < 0) {
+            priya.x = p.maxX + halfW;
+          } else {
+            const distL = Math.abs((priya.x + halfW) - p.minX);
+            const distR = Math.abs(p.maxX - (priya.x - halfW));
+            priya.x = distL < distR ? p.minX - halfW : p.maxX + halfW;
+          }
+          priya.vx = 0;
+        }
+      }
+
+      // 2. Vertical (Y) Axis Resolution
+      const prevY = priya.y;
+      priya.y += priya.vy * dt;
+      priya.onGround = false;
+
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        const withinX = (priya.x + halfW > p.minX + 0.02) && (priya.x - halfW < p.maxX - 0.02);
+        if (!withinX) continue;
+
+        if (priya.vy <= 0 && prevY >= p.topY - 0.25 && priya.y <= p.topY) {
+          priya.y = p.topY;
+          priya.vy = 0;
+          priya.onGround = true;
+        } else if (priya.vy > 0 && (prevY + pHeight) <= p.minY + 0.25 && (priya.y + pHeight) >= p.minY) {
+          priya.y = p.minY - pHeight;
+          priya.vy = -0.1;
+        }
+      }
+
+      if (priya.y < -8) {
+        priya.x = Math.max(0, priya.x - 2);
+        priya.y = 4;
+        priya.vy = 0;
+      }
+
+      // Priya Animations
+      priya.squash += (1 - priya.squash) * Math.min(1, dt * 12);
+      priya.body.scale.set(1 / Math.sqrt(priya.squash), priya.squash, 1 / Math.sqrt(priya.squash));
+      priya.group.position.set(priya.x, priya.y, 0);
+      priya.group.rotation.y = priya.facing === 1 ? Math.PI * 0.42 : -Math.PI * 0.42;
+
+      if (Math.abs(priya.vx) > 0.2 && priya.onGround) {
+        const swing = Math.sin(animTime * 14) * 0.55;
+        priya.leftLeg.rotation.x = swing;
+        priya.rightLeg.rotation.x = -swing;
+        priya.leftArm.rotation.x = -swing * 0.85;
+        priya.rightArm.rotation.x = swing * 0.85;
+      } else {
+        priya.leftLeg.rotation.x *= 0.8;
+        priya.rightLeg.rotation.x *= 0.8;
+        priya.leftArm.rotation.x *= 0.8;
+        priya.rightArm.rotation.x *= 0.8;
+      }
+      priya.group.visible = invulnTimer <= 0 || Math.floor(invulnTimer * 18) % 2 === 0;
+
+      // Primoon Collectibles + Auto-Respawn Missed Primoon Ahead
+      for (let i = 0; i < primoons.length; i++) {
+        const m = primoons[i];
+        if (m.collected) continue;
+        m.group.rotation.y += dt * 2.1;
+        m.group.position.y = m.baseY + Math.sin(animTime * 3.1 + m.x) * 0.22;
+
+        if (!bossActive && m.x < priya.x - 16 && priya.x < 166) {
+          m.x = Math.min(172, priya.x + 12 + Math.random() * 6);
+          m.baseY = 1.6 + (Math.random() > 0.5 ? 1.1 : 0);
+          m.group.position.set(m.x, m.baseY, 0);
+          spawnBurst(m.group.position, 0xfbcfe8, 8, 3.5);
+        }
+
+        if (Math.hypot(priya.x - m.x, (priya.y + 0.9) - m.group.position.y) < 1.2) {
+          m.collected = true;
+          m.group.visible = false;
+          collectedCount++;
+          primoonCounterEl.textContent = collectedCount + '/' + TOTAL_PRIMOON;
+          spawnBurst(m.group.position, 0xfef08a, 14, 5.5);
+          SFX.collect();
+          if (collectedCount >= TOTAL_PRIMOON && !keyObj) spawnMagicalKey();
+        }
+      }
+
+      // Magical Key Collection
+      if (keyObj && !keyObj.collected) {
+        keyObj.group.rotation.y += dt * 2.2;
+        keyObj.group.position.y = keyObj.y + Math.sin(animTime * 3.0) * 0.28;
+        if (Math.hypot(priya.x - keyObj.x, (priya.y + 1.0) - keyObj.group.position.y) < 1.6) {
+          keyObj.collected = true;
+          keyObj.group.visible = false;
+          spawnBurst(keyObj.group.position, 0xfde047, 24, 7);
+          triggerBossSpawn();
+        }
+      }
+
+      // Makeup Magic Items Collection (FIXED closing braces)
+      for (let i = 0; i < makeupItems.length; i++) {
+        const item = makeupItems[i];
+        if (item.collected) continue;
+        item.group.rotation.y += dt * 2.4;
+        item.group.position.y = item.baseY + Math.sin(animTime * 3.5 + item.x) * 0.2;
+
+        if (Math.hypot(priya.x - item.x, (priya.y + 1.0) - item.group.position.y) < 1.25) {
+          item.collected = true;
+          item.group.visible = false;
+          if (item.nameplate) item.nameplate.style.display = 'none';
+          makeupCounts[item.key] = (makeupCounts[item.key] || 0) + 1;
+          updateMakeupHUD();
+          if (bossActive && priyaHp < PRIYA_MAX_HP) {
+            priyaHp = Math.min(PRIYA_MAX_HP, priyaHp + 10);
+            updatePriyaHpUI();
+          }
+          magicCooldown = Math.max(0, magicCooldown - 0.12);
+          spawnBurst(item.group.position, item.glow, 16, 6.0);
+          SFX.makeup();
+          showToast('Collected ' + item.label + '!', 1.5);
+        }
+      }
+
+      // Monsters AI + Dedicated Safe Patrol Zones + Solid AABB Wall-Push Check + 5.0s STOMP
+      for (let i = 0; i < monsters.length; i++) {
+        const mon = monsters[i];
+        if (mon.isStunned) {
+          mon.starRing.rotation.y += dt * 5.0;
+          if (nowMs >= mon.stunnedUntil) {
+            mon.isStunned = false;
+            mon.starRing.visible = false;
+            mon.stunnedBadge.style.display = 'none';
+          }
+          continue;
+        }
+
+        const monsterHalfW = 0.55 * mon.scale;
+        const monsterTop = mon.y + 1.8 * mon.scale;
+        const distX = priya.x - mon.x;
+        const inAggroRange = Math.abs(distX) < 10.5 && Math.abs(priya.y - mon.y) < 3.5;
+
+        if (inAggroRange) {
+          mon.dir = distX >= 0 ? 1 : -1;
+        } else {
+          mon.dir = mon.patrolDir;
+        }
+
+        const moveSpeed = inAggroRange ? mon.speed : mon.speed * 0.78;
+        let nextX = mon.x + mon.dir * moveSpeed * dt;
+        let blockedByWall = false;
+
+        for (let j = 0; j < platforms.length; j++) {
+          const p = platforms[j];
+          if (p.topY <= 0.2) continue;
+          const overlapsY = (monsterTop > p.minY + 0.05) && (mon.y < p.topY - 0.05);
+          if (overlapsY && (nextX + monsterHalfW > p.minX) && (nextX - monsterHalfW < p.maxX)) {
+            if (mon.dir > 0) {
+              nextX = p.minX - monsterHalfW - 0.02;
+            } else {
+              nextX = p.maxX + monsterHalfW + 0.02;
+            }
+            blockedByWall = true;
+          }
+        }
+
+        if (nextX <= mon.zoneMinX) {
+          nextX = mon.zoneMinX;
+          mon.patrolDir = 1;
+          mon.dir = 1;
+        } else if (nextX >= mon.zoneMaxX) {
+          nextX = mon.zoneMaxX;
+          mon.patrolDir = -1;
+          mon.dir = -1;
+        } else if (blockedByWall) {
+          mon.patrolDir = -mon.dir;
+          mon.dir = mon.patrolDir;
+        }
+
+        mon.x = Math.max(mon.zoneMinX, Math.min(mon.zoneMaxX, nextX));
+
+        mon.group.position.set(mon.x, mon.y, 0);
+        mon.group.rotation.y = mon.dir === 1 ? Math.PI * 0.42 : -Math.PI * 0.42;
+        const mSwing = Math.sin(animTime * 9 + i) * 0.45;
+        mon.lLeg.rotation.x = mSwing;
+        mon.rLeg.rotation.x = -mSwing;
+
+        const dx = Math.abs(priya.x - mon.x);
+        const dy = priya.y - mon.y;
+        const stompHeight = 1.85 * mon.scale;
+        if (dx < 0.95 && dy >= 0.65 * mon.scale && dy < stompHeight && priya.vy < 0) {
+          mon.isStunned = true;
+          mon.stunnedUntil = nowMs + 5000;
+          mon.starRing.visible = true;
+          mon.stunnedBadge.textContent = STUN_MESSAGES[mon.name] || 'Priya didi ji';
+          mon.stunnedBadge.style.display = 'block';
+          priya.vy = 11.2;
+          priya.squash = 1.25;
+          spawnBurst(new THREE.Vector3(mon.x, mon.y + 1.8 * mon.scale, 0), 0xfde047, 14, 5);
+          SFX.stomp();
+          showToast(mon.name + ': "' + (STUN_MESSAGES[mon.name] || 'Priya didi ji') + '"', 1.8);
+        } else if (dx < 0.78 && Math.abs(dy) < 1.1 && invulnTimer <= 0) {
+          hearts = Math.max(0, hearts - 1);
+          updateHeartsUI();
+          invulnTimer = 1.4;
+          shakeTimer = 0.35;
+          priya.vy = 8;
+          priya.vx = priya.x < mon.x ? -6 : 6;
+          SFX.hurt();
+          if (hearts <= 0) {
+            gameState = 'gameover';
+            gameoverOverlay.classList.remove('hidden');
+          }
+        }
+      }
+
+      // Giant Level-Specific Boss Animation & Active Attack AI
+      if (bossActive && bossObj && bossObj.alive) {
+        bossObj.group.position.y = bossObj.baseY + Math.sin(animTime * 2.8) * 0.2;
+        bossObj.group.rotation.y = priya.x <= bossObj.x ? -Math.PI * 0.42 : Math.PI * 0.42;
+
+        if (bossObj.hitFlash > 0) {
+          bossObj.hitFlash -= dt;
+          bossObj.group.scale.setScalar(bossObj.scale * (1 + Math.sin(animTime * 45) * 0.06));
+        } else {
+          bossObj.group.scale.setScalar(bossObj.scale);
+        }
+
+        if (bossObj.telegraphTimer > 0) {
+          bossObj.telegraphTimer -= dt;
+          bossObj.group.position.x = bossObj.baseX - Math.sin(bossObj.telegraphTimer * Math.PI * 2.5) * 1.1;
+          if (bossObj.telegraphTimer <= 0) {
+            bossObj.group.position.x = bossObj.baseX;
+            fireBossProjectile();
+          }
+        } else {
+          bossObj.attackTimer -= dt;
+          if (bossObj.attackTimer <= 0) {
+            bossObj.attackTimer = bossObj.attackInterval;
+            bossObj.telegraphTimer = 0.4;
+          }
+        }
+      }
+
+      // Boss Energy Projectiles
+      for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+        const bp = bossProjectiles[i];
+        bp.x += bp.vx * dt;
+        bp.y += bp.vy * dt;
+        bp.life -= dt;
+        bp.mesh.position.set(bp.x, bp.y, 0);
+        bp.mesh.rotation.y += dt * 6;
+
+        if (invulnTimer <= 0 && Math.hypot(bp.x - priya.x, bp.y - (priya.y + 1.0)) < 0.95) {
+          priyaHp = Math.max(0, priyaHp - 20);
+          updatePriyaHpUI();
+          invulnTimer = 1.0;
+          shakeTimer = 0.28;
+          spawnBurst(bp.mesh.position, 0xff4d6d, 14, 6);
+          SFX.hurt();
+          fxGroup.remove(bp.mesh);
+          bossProjectiles.splice(i, 1);
+
+          if (priyaHp <= 0) {
+            hearts = Math.max(0, hearts - 1);
+            updateHeartsUI();
+            if (hearts <= 0) {
+              gameState = 'gameover';
+              gameoverOverlay.classList.remove('hidden');
+            } else {
+              priyaHp = PRIYA_MAX_HP;
+              updatePriyaHpUI();
+              showToast('HP RESET! KEEP FIGHTING!', 1.6);
+            }
+          }
+          continue;
+        }
+
+        if (bp.life <= 0) {
+          fxGroup.remove(bp.mesh);
+          bossProjectiles.splice(i, 1);
+        }
+      }
+
+      // Priya Magic Projectiles
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        p.mesh.position.set(p.x, p.y, 0);
+
+        if (bossActive && bossObj && bossObj.alive) {
+          if (Math.hypot(p.x - bossObj.x, p.y - (bossObj.y + 2.2)) < 2.2) {
+            bossObj.hp -= 20;
+            bossObj.hitFlash = 0.25;
+            updateBossHUD();
+            spawnBurst(p.mesh.position, 0xf0abfc, 16, 7);
+            SFX.bossHit();
+            shakeTimer = 0.18;
+            fxGroup.remove(p.mesh);
+            projectiles.splice(i, 1);
+
+            if (bossObj.hp <= 0) {
+              bossObj.alive = false;
+              bossObj.group.visible = false;
+              bossObj.nameplate.style.display = 'none';
+              bossDefeated = true;
+              bossHudEl.classList.remove('active');
+              priyaHpHudEl.classList.remove('active');
+              gateOpen = true;
+              if (gateObj) gateObj.door.visible = false;
+              spawnBurst(new THREE.Vector3(bossObj.x, bossObj.y + 2, 0), 0xfde047, 36, 10);
+              SFX.victory();
+              showToast('GATE OPEN! REACH KRISH ❤️', 2.8);
+            }
+            continue;
+          }
+        }
+
+        if (p.life <= 0) {
+          fxGroup.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // Krish idle wave & Level Clear / Unlock Next Level
+      if (krishObj) {
+        krishObj.rArm.rotation.z = Math.sin(animTime * 6) * 0.4 + 2.5;
+        if (gateOpen && Math.abs(priya.x - krishObj.x) < 1.8) {
+          if (currentLevelIndex < WORLDS.length - 1) {
+            const nextLevelNum = currentLevelIndex + 2;
+            if (nextLevelNum > getUnlockedLevel()) {
+              setUnlockedLevel(nextLevelNum);
+            }
+            SFX.victory();
+            gameState = 'levelcomplete';
+            levelCompleteSubEl.textContent = 'Level ' + nextLevelNum + ' Unlocked!';
+            btnNextLevel.textContent = 'PLAY LEVEL ' + nextLevelNum + ' ▶';
+            levelCompleteOverlay.classList.remove('hidden');
+          } else {
+            gameState = 'victory';
+            victoryOverlay.classList.remove('hidden');
+            SFX.victory();
+          }
+        }
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!clock || !renderer || !scene || !camera) return;
+      const dt = Math.min(clock.getDelta(), 0.05);
+      animTime += dt;
+
+      if (gameState === 'playing') {
+        updatePhysics(dt);
+      } else if (gameState === 'victory' && priya && krishObj) {
+        priya.y = Math.abs(Math.sin(animTime * 6)) * 1.4;
+        priya.group.position.set(krishObj.x - 1.3, priya.y, 0);
+        krishObj.group.position.y = Math.abs(Math.cos(animTime * 6)) * 1.2;
+        fireworkTimer -= dt;
+        if (fireworkTimer <= 0) {
+          fireworkTimer = 0.45;
+          const fxPos = new THREE.Vector3(krishObj.x + (Math.random() - 0.5) * 14, 5 + Math.random() * 5, (Math.random() - 0.5) * 6);
+          const col = [0xfde047, 0xf472b6, 0x38bdf8, 0xc084fc][Math.floor(Math.random() * 4)];
+          spawnBurst(fxPos, col, 22, 8);
+        }
+      }
+
+      // Particles update
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vy -= 14 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.life -= dt;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life / p.maxLife));
+        if (p.life <= 0) {
+          fxGroup.remove(p.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      // Falling snow / sparkles
+      if (snowSystem) {
+        const pos = snowSystem.geometry.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 1] -= dt * 2.2;
+          if (pos[i + 1] < -1) pos[i + 1] = 24;
+        }
+        snowSystem.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // Ambient drifting clouds, floating islands, crystals & lanterns
+      for (let i = 0; i < ambientFloaters.length; i++) {
+        const af = ambientFloaters[i];
+        af.mesh.position.y = af.baseY + Math.sin(animTime * af.speed + i) * af.amp;
+        if (af.rotY) af.mesh.rotation.y += dt * af.rotY;
+        if (af.driftX) {
+          af.mesh.position.x += dt * af.driftX;
+          if (af.mesh.position.x > levelLength + 24) af.mesh.position.x = -14;
+        }
+      }
+
+      // Smooth Camera Follow + Shake
+      if (priya) {
+        const targetX = priya.x + priya.facing * 2.2;
+        const targetY = Math.max(4.4, priya.y + 3.8);
+        camera.position.x += (targetX - camera.position.x) * Math.min(1, dt * 6);
+        camera.position.y += (targetY - camera.position.y) * Math.min(1, dt * 5);
+        const sx = shakeTimer > 0 ? (Math.random() - 0.5) * 0.65 : 0;
+        const sy = shakeTimer > 0 ? (Math.random() - 0.5) * 0.65 : 0;
+        camera.position.x += sx;
+        camera.position.y += sy;
+        camera.lookAt(camera.position.x, Math.max(1.8, priya.y + 1.4), 0);
+        sunLight.position.set(camera.position.x + 12, 26, 16);
+        sunLight.target.position.set(camera.position.x, 0, 0);
+      }
+
+      renderer.render(scene, camera);
+
+      if (priya) updateNameplate(priya.nameplate, priya.group.position, 2.55, true);
+      for (let i = 0; i < monsters.length; i++) {
+        const mon = monsters[i];
+        const s = mon.scale || 1;
+        updateNameplate(mon.nameplate, mon.group.position, 2.25 * s, true);
+        if (mon.isStunned) updateNameplate(mon.stunnedBadge, mon.group.position, 2.75 * s, true);
+      }
+      for (let i = 0; i < makeupItems.length; i++) {
+        const item = makeupItems[i];
+        if (!item.collected) {
+          updateNameplate(item.nameplate, item.group.position, 1.15, true);
+        }
+      }
+      if (bossObj && bossObj.alive) updateNameplate(bossObj.nameplate, bossObj.group.position, 5.2, true);
+      if (krishObj) updateNameplate(krishObj.nameplate, krishObj.group.position, 2.55, true);
+    }
+
+    // Safe Boot
+    try {
+      initThree();
+      loadLevel(0);
+      loopStarted = true;
+      animate();
+    } catch (err) {
+      console.warn('Init fallback triggered:', err);
+    }
+  </script>
+</body>
+</html>
